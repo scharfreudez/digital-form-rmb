@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Portal Operasional & Audit Outlet F&B - Semarang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50/70 text-slate-800 antialiased min-h-screen pb-20 font-sans selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Header Portal Utama -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-2xs sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3.5">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-xs ring-1 ring-slate-800 shrink-0">
+          <i data-lucide="store" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">Digital Ops & Audit Portal</h1>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">Outlet Semarang</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">Pusat Pelaporan Harian & Audit Mutu Operasional</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="text-xs font-mono font-medium text-slate-500 block" id="current-clock">Loading...</span>
+        <span class="text-[11px] text-emerald-700 font-semibold flex items-center justify-end"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block mr-1.5 animate-pulse"></span>Server Aktif</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- WELCOME & PORTAL SELECTOR (2 LINK BERBEDA) -->
+    <div class="space-y-4">
+      <div>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Pilih Form Laporan Sesuai Penugasan</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Laporan closing kasir dan audit bahan baku dipisahkan pada 2 tautan khusus yang independen.</p>
+      </div>
+
+      <!-- 2 LARGE CARDS (2 SEPARATE LINKS) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        
+        <!-- CARD 1: LINK CLOSING KASIR -->
+        <a href="kasir.html" class="group block bg-white rounded-3xl p-6 border-2 border-emerald-500/20 hover:border-emerald-500 shadow-sm hover:shadow-xl transition-all duration-200 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-bl-full -z-0 transition-transform group-hover:scale-110"></div>
+          
+          <div class="relative z-10 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/30 group-hover:scale-105 transition-transform">
+                <i data-lucide="calculator" class="w-6 h-6"></i>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                Akses Kasir & SPV
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-900 text-base sm:text-lg group-hover:text-emerald-700 transition">
+                1. Laporan Closing Kasir & Penjualan
+              </h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+                Rekonsiliasi 10 payment method (POS vs Aktual), foto struk settlement EDC, Berita Acara (BAP salah tipe, salah nominal, & split bill), serta otorisasi SPV.
+              </p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-400 font-medium">Waktu: Harian (> Jam 22:00)</span>
+              <span class="font-bold text-emerald-700 flex items-center group-hover:translate-x-1 transition-transform">
+                Buka Form Kasir <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+              </span>
+            </div>
+          </div>
+        </a>
+
+        <!-- CARD 2: LINK AUDIT BAHAN & WIP -->
+        <a href="audit.html" class="group block bg-white rounded-3xl p-6 border-2 border-teal-500/20 hover:border-teal-500 shadow-sm hover:shadow-xl transition-all duration-200 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-32 h-32 bg-teal-50 rounded-bl-full -z-0 transition-transform group-hover:scale-110"></div>
+          
+          <div class="relative z-10 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30 group-hover:scale-105 transition-transform">
+                <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-teal-100 text-teal-800 border border-teal-300">
+                Akses Auditor HO
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-900 text-base sm:text-lg group-hover:text-teal-700 transition">
+                2. Audit Bahan Baku & WIP
+              </h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+                Import list menu dari Excel atau manual, 6 tahapan uji susut (Frozen $\rightarrow$ Thawing $\rightarrow$ Cooking), spesifikasi 2-box utensil takar, dan uji konsistensi porsi serving.
+              </p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-400 font-medium">Waktu: Setiap Visit Lapangan</span>
+              <span class="font-bold text-teal-700 flex items-center group-hover:translate-x-1 transition-transform">
+                Buka Form Audit <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+              </span>
+            </div>
+          </div>
+        </a>
+
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- DASHBOARD REKAP & GOOGLE SHEETS SINKRONISASI (HO ACCOUNTING VIEW)         -->
+    <!-- ========================================================================= -->
+    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
+      
+      <!-- Header Dashboard HO -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-100 gap-3">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <i data-lucide="database" class="w-5 h-5 text-emerald-400"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">Dashboard Rekap HO Accounting</h2>
+            <p class="text-xs text-slate-500">Database laporan masuk dari outlet Semarang (Akses Terbatas HO)</p>
+          </div>
+        </div>
+
+        <!-- Sync & Export Buttons -->
+        <div class="flex items-center space-x-2">
+          <button onclick="exportAllCSV()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition flex items-center space-x-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Export CSV</span>
+          </button>
+          <button onclick="simulateGoogleSheetsSync()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-sm shadow-emerald-600/20">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Sync ke Google Sheets</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Summary -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+          <span class="text-slate-400 block text-[11px]">Laporan Closing Kasir:</span>
+          <span id="metric-count-kasir" class="font-bold font-mono text-slate-900 text-base">0 Laporan</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+          <span class="text-slate-400 block text-[11px]">Laporan Audit Bahan:</span>
+          <span id="metric-count-audit" class="font-bold font-mono text-slate-900 text-base">0 Laporan</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+          <span class="text-slate-400 block text-[11px]">Total Kasus BAP Kasir:</span>
+          <span id="metric-count-bap" class="font-bold font-mono text-amber-700 text-base">0 Kasus</span>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+          <span class="text-slate-400 block text-[11px]">Status Integrasi Cloud:</span>
+          <span class="font-bold text-emerald-700 text-xs flex items-center mt-1">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5 mr-1 text-emerald-600"></i> Terhubung Sheets
+          </span>
+        </div>
+      </div>
+
+      <!-- Sub Tabs: Closing Kasir vs Audit Bahan -->
+      <div class="space-y-4">
+        <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
+          <button onclick="switchRekapView('kasir')" id="tab-btn-kasir" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 transition">
+            Data Closing Kasir (<span id="tab-count-kasir">0</span>)
+          </button>
+          <button onclick="switchRekapView('audit')" id="tab-btn-audit" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition">
+            Data Audit Bahan Baku (<span id="tab-count-audit">0</span>)
+          </button>
+        </div>
+
+        <!-- Table View: Kasir -->
+        <div id="rekap-view-kasir" class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2.5 px-3">Tanggal / ID</th>
+                <th class="py-2.5 px-3">Kasir / SPV</th>
+                <th class="py-2.5 px-3">Total POS</th>
+                <th class="py-2.5 px-3">Total Aktual</th>
+                <th class="py-2.5 px-3">Total Selisih</th>
+                <th class="py-2.5 px-3">Kasus BAP</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rekap-tbody-kasir" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+          <div id="rekap-empty-kasir" class="py-8 text-center text-slate-400 text-xs">
+            Belum ada laporan closing kasir yang tersimpan.
+          </div>
+        </div>
+
+        <!-- Table View: Audit -->
+        <div id="rekap-view-audit" class="hidden overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2.5 px-3">Tanggal / ID</th>
+                <th class="py-2.5 px-3">Bahan Baku / WIP</th>
+                <th class="py-2.5 px-3">Auditor / Saksi</th>
+                <th class="py-2.5 px-3">Berat Frozen</th>
+                <th class="py-2.5 px-3">Susut Thawing</th>
+                <th class="py-2.5 px-3">Yield Masak</th>
+                <th class="py-2.5 px-3">Utensil Takar</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rekap-tbody-audit" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+          <div id="rekap-empty-audit" class="py-8 text-center text-slate-400 text-xs">
+            Belum ada laporan audit bahan yang tersimpan.
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Script for Index Dashboard -->
+  <script src="portal.js"></script>
+</body>
+</html>

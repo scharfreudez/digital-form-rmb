@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Laporan Closing Kasir - Outlet F&B</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Tesseract OCR Engine -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Master Outlets Data -->
+  <script src="master-outlets.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-200/60 text-slate-800 antialiased min-h-screen pb-24 font-sans selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Top Bar Kasir -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3.5">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs ring-1 ring-slate-800 shrink-0">
+          <i data-lucide="calculator" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">Closing Kasir & Penjualan Harian</h1>
+            <span id="topbar-outlet-badge" class="text-[11px] px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 font-mono tracking-tight">
+              DPMS
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium" id="current-clock">Loading...</p>
+        </div>
+      </div>
+      
+      <!-- Right Action / Switch Page -->
+      <div class="flex items-center space-x-2.5">
+        <a href="index.html" class="text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-medium border border-slate-200 shadow-2xs transition flex items-center space-x-1.5 active:scale-[0.98]" title="Kembali ke Beranda Portal">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span class="hidden sm:inline">Portal Utama</span>
+        </a>
+        <div id="draft-indicator" class="flex items-center space-x-1.5 text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold shadow-2xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="draft-text">Draft Tersimpan</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Kasir Container -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    <!-- Banner Info Closing Shift -->
+    <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex items-start space-x-3.5 text-amber-900 shadow-2xs">
+      <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+        <i data-lucide="clock" class="w-4 h-4"></i>
+      </div>
+      <div class="text-xs sm:text-sm">
+        <p class="font-bold text-amber-950">Laporan Closing Harian (Di atas Pukul 22:00 WIB)</p>
+        <p class="text-amber-800/90 mt-0.5 leading-relaxed">
+          Diisi via smartphone/tablet. Bandingkan rekonsiliasi data POS dengan uang fisik, settlement EDC, dan voucher. Foto settlement otomatis di-rename dengan format baku <span class="font-mono font-bold bg-amber-100/70 px-1 py-0.5 rounded text-amber-900">[nama EDC]_[ddmmyy]_[inisial outlet]</span>.
+        </p>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- IDENTITAS OUTLET & PETUGAS (DENGAN DROPDOWN MASTER OUTLET)                -->
+    <!-- ========================================================================= -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+          </div>
+          <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Identitas Outlet & Petugas</h2>
+        </div>
+        <span class="text-xs font-mono font-medium text-slate-400 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200" id="kasir-report-id">ID: KSR-...</span>
+      </div>
+
+      <!-- Baris 1: Outlet & Tanggal Closing -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- DROPDOWN MASTER OUTLET: [Inisial]_[Nama Outlet] -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+            <span>Pilih Outlet ([Inisial]_[Nama Outlet])</span>
+            <span class="text-[10px] font-normal text-slate-400">Master Outlet.xlsx</span>
+          </label>
+          <div class="relative">
+            <select id="kasir-outlet-select" onchange="onOutletSelectChange(this.value)" class="w-full px-3.5 py-2.5 bg-slate-50/60 hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs appearance-none pr-9 transition">
+              <!-- Options populated dynamically from master-outlets.js -->
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+            <span>Tanggal Closing</span>
+            <span id="date-revision-badge" class="hidden text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5 rounded-full flex items-center space-x-1">
+              <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i>
+              <span>Mode Revisi</span>
+            </span>
+          </label>
+          <input type="date" id="kasir-tanggal" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+          <span class="text-[10px] text-slate-400 mt-1 block">Default: Hari ini atau maksimal kemarin (H-1).</span>
+        </div>
+      </div>
+
+      <!-- Revision Mode Active Banner -->
+      <div id="revision-mode-banner" class="hidden p-3.5 bg-amber-50 border-2 border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-2xs">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <div>
+            <span class="font-bold text-amber-950">MODE REVISI LAPORAN:</span>
+            <span id="revision-banner-text" class="text-amber-900 ml-1">Mengedit laporan closing tanggal lampau.</span>
+          </div>
+        </div>
+        <button type="button" onclick="cancelRevisionModeAndResetToday()" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition shadow-2xs self-start sm:self-auto">
+          Batalkan Revisi / Kembali ke Hari Ini
+        </button>
+      </div>
+
+      <!-- Baris 2: Nama Kasir (Shift 1 & Shift 2) dan Supervisor Outlet DALAM 1 BARIS -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+            <span>Nama Kasir (Shift 1) <span class="text-rose-500">*</span></span>
+            <span class="text-[10px] text-slate-500 font-semibold bg-slate-200 px-1.5 py-0.5 rounded">Shift 1</span>
+          </label>
+          <input type="text" id="kasir-nama" placeholder="Contoh: Budi Santoso" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+            <span>Nama Kasir (Shift 2)</span>
+            <span class="text-[10px] text-slate-500 font-semibold bg-slate-200 px-1.5 py-0.5 rounded">Shift 2</span>
+          </label>
+          <input type="text" id="kasir-nama-shift2" placeholder="Contoh: Siti Rahma" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+            <span>Supervisor Outlet <span class="text-rose-500">*</span></span>
+            <span class="text-[10px] text-emerald-800 font-semibold bg-emerald-100 px-1.5 py-0.5 rounded">Otorisasi</span>
+          </label>
+          <input type="text" id="kasir-spv" placeholder="Contoh: Hendra Wijaya (SPV)" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+        </div>
+      </div>
+
+      <!-- Baris 3: Info Format Rename Berkas -->
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+        <div class="flex items-center space-x-2 font-mono text-[11px] text-emerald-800 bg-emerald-50/90 px-3 py-1.5 rounded-lg border border-emerald-200/80 shadow-2xs w-full sm:w-auto">
+          <i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+          <span>Format Rename Berkas: <b class="font-bold underline" id="preview-filename-sample">CIMB_240926_DPMS.jpg</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- FITUR: SCAN & AUTO-FILL STRUK POS SUMMARY (OCR & SMART PARSER)            -->
+    <!-- ========================================================================= -->
+    <div class="bg-gradient-to-br from-emerald-900 to-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-start space-x-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-inner">
+            <i data-lucide="scan-line" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h2 class="font-bold text-base sm:text-lg text-white">Scan Payment Summary POS</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">Auto-Fill</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">
+              Foto struk POS Summary mesin kasir. Sistem otomatis mengekstrak nominal CASH, EDC (BCA, BRI, CIMB, dll), GRAB, GO-BIZ, ShopeePay, dan MEMBER DEPOSIT langsung ke kolom POS!
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 self-start sm:self-auto shrink-0">
+          <button type="button" onclick="triggerPosScanUpload()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-2 shadow-lg shadow-emerald-500/25 active:scale-[0.98]">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Foto / Upload Struk POS</span>
+          </button>
+          <input type="file" id="pos-receipt-file-input" accept="image/*" capture="environment" class="hidden" onchange="handlePosReceiptFile(this)">
+        </div>
+      </div>
+
+      <!-- Live OCR Status Box -->
+      <div id="ocr-status-box" class="hidden bg-white/10 backdrop-blur p-3.5 rounded-2xl border border-white/15 text-xs text-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center font-semibold text-emerald-300">
+            <i data-lucide="loader" class="w-4 h-4 mr-2 animate-spin"></i>
+            <span id="ocr-status-text">Memproses gambar struk POS...</span>
+          </span>
+          <span id="ocr-progress-pct" class="font-mono font-bold text-white">0%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+          <div id="ocr-progress-bar" class="bg-emerald-400 h-full w-0 transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <!-- Preview Extracted Data from POS Receipt -->
+      <div id="ocr-result-preview" class="hidden bg-white/5 rounded-2xl p-4 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between text-xs pb-2 border-b border-white/10">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span class="font-bold text-white">Hasil Ekstraksi Data Struk (<span id="ocr-detected-count">0</span> Metode Terdeteksi)</span>
+          </div>
+          <span class="font-mono text-emerald-300 font-bold" id="ocr-detected-total">Total: Rp 0</span>
+        </div>
+
+        <div id="ocr-badges-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs"></div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="clearExtractedPosValues()" class="px-4 py-2.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-2xs active:scale-[0.98]">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span>Kosongkan Nilai POS</span>
+          </button>
+          <button type="button" onclick="applyExtractedPosValues()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-2 shadow-md active:scale-[0.98]">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>⚡ Masukkan ke Kolom POS Rekonsiliasi</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Rekonsiliasi Payment Method (POS vs Aktual) -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-300 shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-200 gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="receipt" class="w-4 h-4"></i>
+            </div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Rekonsiliasi Payment Method (2 Sisi)</h2>
+            <button type="button" onclick="showVisualGuide('edc-settlement')" class="text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center space-x-1 border border-emerald-200 transition">
+              <i data-lucide="help-circle" class="w-3 h-3"></i>
+              <span>Panduan Settlement (?)</span>
+            </button>
+            <button type="button" onclick="clearAllPosValues()" class="text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center space-x-1 border border-rose-200 transition shadow-2xs active:scale-[0.98]" title="Kosongkan seluruh angka yang terisi di kolom POS">
+              <i data-lucide="rotate-ccw" class="w-3 h-3 text-rose-600"></i>
+              <span>Clear Kolom POS</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Wajib upload foto settlement untuk setiap EDC yang memiliki transaksi nominal.</p>
+        </div>
+      </div>
+
+      <!-- Financial KPI Balance Bar (Modern SaaS Card Highlight) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 shadow-2xs">
+          <div class="flex items-center justify-between text-slate-500 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Input POS</span>
+            <i data-lucide="monitor" class="w-3.5 h-3.5 text-slate-400"></i>
+          </div>
+          <span id="kpi-pos-val" class="font-mono text-base sm:text-lg font-bold text-slate-800 tracking-tight">Rp 0</span>
+        </div>
+
+        <div class="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 shadow-2xs">
+          <div class="flex items-center justify-between text-slate-500 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Aktual Fisik</span>
+            <i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i>
+          </div>
+          <span id="kpi-actual-val" class="font-mono text-base sm:text-lg font-bold text-slate-900 tracking-tight">Rp 0</span>
+        </div>
+
+        <div id="selisih-kpi-card" class="p-3.5 bg-emerald-50/50 rounded-xl border border-emerald-200/80 shadow-2xs transition-all duration-200">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Selisih Sistem</span>
+            <span id="selisih-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-sans">✓ Balance</span>
+          </div>
+          <span id="kasir-total-selisih" class="font-mono text-base sm:text-lg font-bold text-emerald-800 tracking-tight">Rp 0</span>
+        </div>
+
+        <!-- Status Balance Setelah BAP -->
+        <div id="bap-adjusted-kpi-card" class="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 shadow-2xs transition-all duration-200">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Status Setelah BAP</span>
+            <span id="bap-adjusted-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-sans">Belum ada BAP</span>
+          </div>
+          <div class="flex items-baseline space-x-1.5">
+            <span id="bap-adjusted-val" class="font-mono text-base sm:text-lg font-bold text-slate-800 tracking-tight">Rp 0</span>
+            <span id="bap-adjusted-sub" class="text-[10px] text-slate-400 font-sans">(Net Selisih)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner Peringatan Tanggal Struk Berbeda (Auto OCR Scanner Warning) -->
+      <div id="settlement-date-warning-banner" class="hidden p-3.5 bg-rose-50 border-2 border-rose-300 rounded-xl text-rose-900 text-xs flex items-start space-x-3 shadow-xs">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+        <div class="flex-1">
+          <div class="font-bold text-rose-950 text-sm flex items-center space-x-2">
+            <span>PERINGATAN: TANGGAL STRUK SETTLEMENT BERBEDA DENGAN CLOSING!</span>
+            <span class="text-[10px] bg-rose-200 text-rose-900 px-2 py-0.5 rounded-full font-sans font-bold">Wajib Dicek</span>
+          </div>
+          <p class="mt-1 text-rose-800 leading-relaxed" id="settlement-date-warning-text">
+            Sistem OCR mendeteksi ada foto settlement dengan tanggal transaksi yang tidak cocok dengan tanggal closing laporan di atas. Harap pastikan struk yang diunggah adalah settlement hari ini, bukan struk kemarin/lama!
+          </p>
+          <div id="settlement-date-warning-list" class="mt-2 space-y-1 text-rose-900 font-mono text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- Modern Financial Data Table -->
+      <div class="overflow-x-auto rounded-xl border border-slate-300 shadow-xs scrollbar-thin">
+        <table class="w-full text-left text-xs border-collapse min-w-[950px]">
+          <thead>
+            <tr class="border-b border-slate-300 text-[11px] font-bold text-slate-700 uppercase tracking-wider bg-slate-200/90">
+              <th class="py-3.5 px-3.5">Metode Pembayaran</th>
+              <th class="py-3.5 px-3 w-24 text-center">Tipe</th>
+              <th class="py-3.5 px-3.5 w-40 text-right">POS (System)</th>
+              <th class="py-3.5 px-3.5 w-40 text-right">Aktual (Fisik/EDC)</th>
+              <th class="py-3.5 px-3 w-28 text-right">Selisih</th>
+              <th class="py-3.5 px-3 w-32 text-center">Status Balance</th>
+              <th class="py-3.5 px-3.5">Keterangan Selisih</th>
+              <th class="py-3.5 px-3.5 w-48 text-center">Foto Settlement</th>
+            </tr>
+          </thead>
+          <tbody id="payment-table-body" class="divide-y divide-slate-200 bg-slate-50">
+            <!-- Rendered by kasir.js -->
+          </tbody>
+          <tfoot>
+            <tr class="bg-slate-200/90 font-bold text-slate-900 border-t-2 border-slate-300">
+              <td colspan="2" class="py-3.5 px-3.5 text-xs font-bold uppercase tracking-wider text-slate-800">TOTAL KESELURUHAN</td>
+              <td class="py-3.5 px-3.5 text-right font-mono text-xs text-slate-900" id="total-pos-val">Rp 0</td>
+              <td class="py-3.5 px-3.5 text-right font-mono text-xs text-slate-950 font-black" id="total-actual-val">Rp 0</td>
+              <td class="py-3.5 px-3 text-right font-mono text-xs" id="total-diff-val">Rp 0</td>
+              <td class="py-3.5 px-3 text-center" id="total-balance-status-val">
+                <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 mr-1"></i>
+                  <span>100% BALANCE</span>
+                </span>
+              </td>
+              <td colspan="2" class="py-3.5 px-3.5 text-[11px] font-normal text-slate-500 italic">
+                *Catatan wajib diisi jika selisih tidak nol.
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Catatan Penjelas Selisih Belum Balance (Realtime Breakdown) -->
+      <div id="reconciliation-imbalance-notes"></div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- SECTION DATA VOUCHER (AUTO HITUNG TOTAL LEMBAR + NOTES)                   -->
+    <!-- ========================================================================= -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-100 gap-3">
+        <div>
+          <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="ticket" class="w-4 h-4"></i>
+            </div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Data Fisik Voucher (Penggunaan / Penyerahan)</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            Input No. Awal dan No. Akhir seri voucher fisik. Sistem otomatis menghitung total lembar = <b>(No. Akhir - No. Awal + 1)</b>.
+          </p>
+        </div>
+        <button type="button" onclick="addVoucherRow()" class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200/90 rounded-xl text-xs font-semibold hover:bg-emerald-100 transition shadow-2xs self-start sm:self-auto active:scale-[0.98]">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>+ Tambah Baris Voucher</span>
+        </button>
+      </div>
+
+      <!-- Voucher Rows -->
+      <div id="voucher-rows-container" class="space-y-3">
+        <!-- Rendered by kasir.js -->
+      </div>
+
+      <div id="voucher-empty-state" class="text-center py-6 border border-dashed border-slate-200 bg-slate-50/50 rounded-xl">
+        <p class="text-xs text-slate-400">Tidak ada penggunaan voucher fisik hari ini. Klik "+ Tambah Baris Voucher" jika ada transaksi voucher.</p>
+      </div>
+
+      <!-- Summary Lembar Voucher -->
+      <div id="voucher-summary-box" class="hidden bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-200/80 flex justify-between items-center text-xs text-emerald-950 shadow-2xs">
+        <span class="font-semibold text-emerald-900">Total Fisik Lembar Voucher Terhitung:</span>
+        <span id="voucher-grand-total" class="font-bold font-mono text-sm sm:text-base text-emerald-800">0 Lembar</span>
+      </div>
+    </div>
+
+    <!-- SECTION BERITA ACARA PERISTIWA (BAP) FLEKSIBEL -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-100 gap-3">
+        <div>
+          <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Berita Acara Peristiwa (BAP) Kasir</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Catat kejadian: salah tipe payment (cross-payment), salah nominal, atau kasus lain-lain (split bill/void).</p>
+        </div>
+        <button type="button" onclick="addBapRow()" class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-amber-50 text-amber-900 border border-amber-200/90 rounded-xl text-xs font-semibold hover:bg-amber-100 transition shadow-2xs self-start sm:self-auto active:scale-[0.98]">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>+ Tambah Kasus BAP</span>
+        </button>
+      </div>
+
+      <div id="bap-container" class="space-y-4">
+        <!-- BAP Rows rendered dynamically -->
+      </div>
+
+      <div id="bap-empty-state" class="text-center py-6 border border-dashed border-slate-200 bg-slate-50/50 rounded-xl">
+        <p class="text-xs text-slate-400">Tidak ada kasus BAP shift ini. Klik "+ Tambah Kasus BAP" jika terjadi ketidaksesuaian transaksi.</p>
+      </div>
+
+      <div id="bap-summary" class="hidden bg-amber-50/80 p-3.5 rounded-xl border border-amber-200/80 flex justify-between items-center text-xs text-amber-900 shadow-2xs">
+        <span class="font-semibold text-amber-950">Total Insiden BAP Tercatat:</span>
+        <span id="bap-total-count" class="font-bold font-mono text-sm sm:text-base text-amber-900">0 Kasus</span>
+      </div>
+
+      <!-- Live Reconciliation & BAP Balance Matrix -->
+      <div id="bap-reconciliation-matrix" class="hidden bg-white rounded-xl border border-amber-300 p-4 space-y-3.5 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-amber-200 pb-2.5">
+          <div class="flex items-center space-x-2">
+            <span class="w-6 h-6 rounded-md bg-amber-500 text-white flex items-center justify-center font-bold text-xs">⚖️</span>
+            <div>
+              <h3 class="font-bold text-slate-800 text-xs sm:text-sm">Analisis Balance Setelah BAP (Per Payment Method)</h3>
+              <p class="text-[11px] text-slate-500">Rekonsiliasi selisih sistem (POS vs Fisik) dengan BAP salah tipe payment dan transaksi EDC.</p>
+            </div>
+          </div>
+          <span id="bap-matrix-overall-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold self-start sm:self-auto"></span>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-slate-100 text-[11px] font-bold text-slate-700 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Metode Pembayaran</th>
+                <th class="py-2.5 px-3 text-right">POS (System)</th>
+                <th class="py-2.5 px-3 text-right">Aktual (Fisik)</th>
+                <th class="py-2.5 px-3 text-right">Selisih Sistem</th>
+                <th class="py-2.5 px-3 text-right">Penyesuaian BAP</th>
+                <th class="py-2.5 px-3 text-center">Status Akhir</th>
+                <th class="py-2.5 px-3">Keterangan / Efek Kasus BAP</th>
+              </tr>
+            </thead>
+            <tbody id="bap-matrix-tbody" class="divide-y divide-slate-100 text-slate-800 bg-white">
+              <!-- Rendered dynamically by kasir.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="bap-matrix-banner" class="p-3 rounded-lg text-xs font-semibold flex items-center space-x-2.5 border">
+          <!-- Banner status message rendered by kasir.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Otorisasi Supervisor & Pernyataan Closing -->
+    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Otorisasi & Pengesahan Closing</h2>
+        </div>
+        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">Wajib SPV</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Kasir Side -->
+        <div class="p-4 sm:p-5 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-slate-700 uppercase tracking-wider">1. Pernyataan Kasir</span>
+            <span class="text-xs text-emerald-700 font-semibold flex items-center"><i data-lucide="check" class="w-3.5 h-3.5 mr-1 text-emerald-600"></i>Selesai Hitung</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Saya menyatakan bahwa uang tunai fisik, settlement EDC, dan voucher fisik telah dihitung dengan benar di hadapan Supervisor.
+          </p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Tambahan Kasir (Opsional)</label>
+            <textarea id="kasir-notes" rows="2" placeholder="Catatan operasional kasir..." class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition"></textarea>
+          </div>
+        </div>
+
+        <!-- Supervisor Side -->
+        <div class="p-4 sm:p-5 bg-emerald-50/40 rounded-xl border border-emerald-200/80 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-emerald-900 uppercase tracking-wider">2. Otorisasi Supervisor Outlet</span>
+            <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md font-bold border border-emerald-200">Lengkap & Disetujui</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Supervisor telah memverifikasi fisik uang, settlement EDC, serta seluruh keabsahan kasus BAP hari ini.
+          </p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">PIN / Kode Otorisasi Supervisor <span class="text-rose-500">*</span></label>
+            <input type="password" id="spv-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Masukkan 4-6 Digit PIN" class="w-full px-3 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-mono text-center tracking-widest font-bold text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Supervisor untuk HO Accounting (Opsional)</label>
+            <input type="text" id="spv-notes" placeholder="Contoh: Selisih minus Rp 10.000 diganti kasir on duty" class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit & Validation Alert Section -->
+      <div class="pt-4 border-t border-slate-100 space-y-3.5">
+        <div id="kasir-validation-error" class="hidden p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-start space-x-2.5">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold text-rose-900">Laporan Closing Belum Lengkap:</span>
+            <ul id="kasir-error-list" class="list-disc list-inside mt-1.5 space-y-1 text-rose-700"></ul>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <button type="button" onclick="saveKasirDraft(true)" class="w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition flex items-center justify-center space-x-2 shadow-2xs active:scale-[0.98]">
+            <i data-lucide="save" class="w-4 h-4 text-slate-500"></i>
+            <span>Simpan Draft Lokal</span>
+          </button>
+          <button type="button" onclick="submitKasirReport()" class="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm shadow-emerald-600/30 flex items-center justify-center space-x-2 active:scale-[0.98]">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Kirim Laporan Closing Final</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Panduan Visual -->
+  <div id="modal-visual-guide" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm" id="guide-modal-title">Panduan Standar Foto Settlement</h3>
+            <p class="text-xs text-slate-500">Standarisasi SOP agar laporan tidak ditolak HO</p>
+          </div>
+        </div>
+        <button onclick="closeVisualGuide()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="guide-modal-body" class="space-y-4 text-xs"></div>
+
+      <div class="pt-3 border-t border-slate-100 flex justify-end">
+        <button onclick="closeVisualGuide()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
+          Saya Mengerti, Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Closing Belum Balance -->
+  <div id="modal-imbalance-confirm" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border-2 border-rose-400 p-5 space-y-4">
+      <div class="flex items-center space-x-3 pb-3 border-b border-rose-100">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6 text-rose-600"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Peringatan Status Balance Closing</h3>
+          <p class="text-xs text-rose-700 font-semibold">Terdapat Selisih yang Belum Balance (Net ≠ 0)</p>
+        </div>
+      </div>
+
+      <div class="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-950 space-y-2 text-xs">
+        <p class="font-bold text-sm text-rose-950">
+          ⚠️ Closing belum balance. Apakah tetap ingin di-submit?
+        </p>
+        <p class="text-slate-600 leading-relaxed text-[11.5px]">
+          Sistem mendeteksi bahwa masih ada metode pembayaran yang memiliki selisih fisik vs POS dan belum terkompensasi penuh via BAP:
+        </p>
+        <div id="imbalance-modal-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="text-[11px] text-slate-600 bg-amber-50/70 p-3 rounded-xl border border-amber-200/80 space-y-1">
+        <div class="font-bold text-amber-900 flex items-center space-x-1">
+          <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>Tips Penyelesaian:</span>
+        </div>
+        <p>Jika selisih ini disebabkan kasir salah pilih tipe pembayaran di POS (misal uang tunai tapi terpilih EDC BCA) atau salah nominal transaksi di EDC, Anda dapat mencatatnya pada <b>Berita Acara Peristiwa (BAP)</b> di bawah agar saldo otomatis menjadi Balance (0).</p>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+        <button type="button" onclick="closeImbalanceModal()" class="w-full sm:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
+          Periksa Kembali (Batal)
+        </button>
+        <button type="button" onclick="confirmSubmitImbalancedReport()" class="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center space-x-1.5">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Ya, Tetap Di-Submit</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Peringatan Tanggal Lampau / Revisi Laporan -->
+  <div id="modal-date-warning" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-amber-400 p-5 space-y-4">
+      <div class="flex items-center space-x-3 pb-3 border-b border-amber-100">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="calendar-x" class="w-6 h-6 text-amber-600"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Peringatan Tanggal Closing</h3>
+          <p class="text-xs text-amber-800 font-semibold">Batas Tanggal Melewati Hari Kemarin (H-1)</p>
+        </div>
+      </div>
+
+      <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 space-y-2 text-xs">
+        <p class="font-bold text-sm text-amber-950">
+          ⚠️ Pembuatan laporan sebelum hari kemarin tidak diizinkan. Apakah anda ingin membuat revisi laporan?
+        </p>
+        <p class="text-slate-600 leading-relaxed text-[11.5px]" id="modal-date-warning-desc">
+          Tanggal yang Anda pilih lebih lampau dari kemarin (H-1). Pembuatan laporan closing baru hanya diizinkan untuk hari ini atau kemarin (H-1).
+        </p>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="handleRevisionConfirm()" class="w-full px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center space-x-1.5 active:scale-[0.98]">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Ya, Buat Revisi Laporan</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="setClosingDateYesterday()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition text-center">
+            Pilih Kemarin (H-1)
+          </button>
+          <button type="button" onclick="resetClosingDateToToday()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition text-center">
+            Kembali ke Hari Ini
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none max-w-sm">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 text-xs">
+      <div id="toast-icon"></div>
+      <div id="toast-message" class="font-medium">Notifikasi</div>
+    </div>
+  </div>
+
+  <script src="kasir.js"></script>
+</body>
+</html>

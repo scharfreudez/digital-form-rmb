@@ -1,0 +1,13 @@
+# Windows / OS Files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Office / Excel temporary lock files
+~$*
+
+# Logs & temp
+*.log
+*.tmp

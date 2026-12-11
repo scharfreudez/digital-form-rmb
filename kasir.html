@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon-192.svg">
   <title>Laporan Closing Kasir - Outlet F&B</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -10,7 +16,10 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <!-- Master Outlets Data -->
   <script src="master-outlets.js"></script>
-  <link rel="stylesheet" href="styles.css">
+  <!-- Supabase Cloud Sync -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <link rel="stylesheet" href="styles.css?v=20260928_rev2">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -29,34 +38,709 @@
       }
     }
   </script>
+
+  <!-- Self-contained Theme Engine (4 Styles: Fintech Clean, Classic Ledger, Linear Dark, Split Reconciliation) -->
+  <style id="theme-embedded-styles">
+    /* Theme Dropdown Header Styling */
+    #theme-dropdown-wrapper {
+      position: relative;
+    }
+    #theme-dropdown-btn {
+      cursor: pointer;
+      user-select: none;
+    }
+    #theme-dropdown-menu {
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    }
+    .theme-opt-item {
+      cursor: pointer;
+    }
+
+    /* -------------------------------------------------------------------------
+       1. FINTECH CLEAN (Modern, Elegan, Enterprise)
+       ------------------------------------------------------------------------- */
+    body.theme-fintech-clean,
+    body.theme-compact {
+      background-color: #F8FAFC !important;
+      color: #0F172A !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    }
+    body.theme-fintech-clean header,
+    body.theme-compact header {
+      background-color: #FFFFFF !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    }
+    body.theme-fintech-clean main,
+    body.theme-compact main {
+      max-width: 1240px !important;
+    }
+    body.theme-fintech-clean .bg-white,
+    body.theme-compact .bg-white {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 0.625rem !important; /* 10px */
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+      padding: 1.15rem !important;
+    }
+    body.theme-fintech-clean label,
+    body.theme-compact label {
+      font-size: 11.5px !important;
+      text-transform: uppercase !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.04em !important;
+      color: #64748B !important; /* slate-500 */
+    }
+    body.theme-fintech-clean input,
+    body.theme-fintech-clean select,
+    body.theme-fintech-clean textarea,
+    body.theme-compact input,
+    body.theme-compact select,
+    body.theme-compact textarea {
+      border: 1px solid #CBD5E1 !important;
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+      border-radius: 0.5rem !important;
+      font-size: 12px !important;
+      padding: 0.35rem 0.55rem !important;
+    }
+    body.theme-fintech-clean input:focus,
+    body.theme-fintech-clean select:focus,
+    body.theme-fintech-clean textarea:focus,
+    body.theme-compact input:focus,
+    body.theme-compact select:focus {
+      border-color: #1E3A8A !important; /* navy outline tipis */
+      box-shadow: 0 0 0 1px #1E3A8A !important;
+      outline: none !important;
+    }
+    body.theme-fintech-clean .payment-row td,
+    body.theme-compact .payment-row td {
+      padding-top: 0.4rem !important;
+      padding-bottom: 0.4rem !important;
+      padding-left: 0.65rem !important;
+      padding-right: 0.65rem !important;
+    }
+    /* Soft Pill Badges Fintech Clean */
+    body.theme-fintech-clean .badge-balance,
+    body.theme-compact .badge-balance {
+      background-color: #ECFDF5 !important;
+      color: #065F46 !important;
+      border: 1px solid #A7F3D0 !important;
+    }
+    body.theme-fintech-clean .badge-short,
+    body.theme-compact .badge-short {
+      background-color: #FEF2F2 !important;
+      color: #991B1B !important;
+      border: 1px solid #FECACA !important;
+    }
+    body.theme-fintech-clean .badge-over,
+    body.theme-compact .badge-over {
+      background-color: #FFFBEB !important;
+      color: #92400E !important;
+      border: 1px solid #FDE68A !important;
+    }
+
+    /* -------------------------------------------------------------------------
+       2. CLASSIC LEDGER (Accounting / ERP / Kertas Kerja Auditor)
+       ------------------------------------------------------------------------- */
+    body.theme-classic-ledger {
+      background-color: #F1F5F9 !important;
+      color: #0F172A !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif !important;
+    }
+    body.theme-classic-ledger header {
+      background-color: #E2E8F0 !important;
+      border-bottom: 2px solid #94A3B8 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+    }
+    body.theme-classic-ledger main {
+      max-width: 1280px !important;
+    }
+    body.theme-classic-ledger .bg-white {
+      background-color: #FFFFFF !important;
+      border: 1px solid #CBD5E1 !important;
+      border-radius: 0.25rem !important;
+      box-shadow: none !important;
+    }
+    body.theme-classic-ledger table th {
+      background-color: #E2E8F0 !important;
+      color: #1E293B !important;
+      font-weight: 800 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.04em !important;
+      font-size: 11px !important;
+      border-bottom: 2px solid #94A3B8 !important;
+      border-top: 1px solid #CBD5E1 !important;
+      padding-top: 0.5rem !important;
+      padding-bottom: 0.5rem !important;
+    }
+    body.theme-classic-ledger .payment-row {
+      border-bottom: 1px solid #CBD5E1 !important;
+      background-color: #FFFFFF !important;
+    }
+    body.theme-classic-ledger .payment-row:hover {
+      background-color: #F8FAFC !important;
+    }
+    body.theme-classic-ledger .payment-row td {
+      border-bottom: 1px solid #CBD5E1 !important;
+      padding-top: 0.35rem !important;
+      padding-bottom: 0.35rem !important;
+    }
+    /* Cell Inputs integrate flat, borderless, thin underline on active */
+    body.theme-classic-ledger .payment-row input {
+      background-color: transparent !important;
+      border: none !important;
+      border-bottom: 1px dashed #CBD5E1 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 3px 6px !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+      font-weight: 600 !important;
+      font-size: 12px !important;
+    }
+    body.theme-classic-ledger .payment-row input:focus {
+      background-color: #EFF6FF !important;
+      border-bottom: 2px solid #0F172A !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    body.theme-classic-ledger .payment-row .relative.rounded-lg {
+      border: none !important;
+      box-shadow: none !important;
+    }
+    /* Double-Underline for Closing Total in Table Footer */
+    body.theme-classic-ledger table tfoot tr {
+      background-color: #E2E8F0 !important;
+      border-top: 2px solid #0F172A !important;
+      border-bottom: 4px double #0F172A !important;
+    }
+    body.theme-classic-ledger table tfoot td {
+      background-color: #E2E8F0 !important;
+      border-top: 2px solid #0F172A !important;
+      border-bottom: 4px double #0F172A !important;
+      font-weight: 800 !important;
+      color: #0F172A !important;
+    }
+    /* Accounting minus format: red parenthesis */
+    body.theme-classic-ledger .diff-negative {
+      color: #DC2626 !important;
+      font-weight: 800 !important;
+    }
+
+    /* -------------------------------------------------------------------------
+       3. LINEAR DARK (WCAG AA High-Contrast Dark Mode)
+       ------------------------------------------------------------------------- */
+    body.theme-linear-dark {
+      background-color: #0F172A !important;
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark header {
+      background-color: #0F172A !important;
+      border-bottom: 1px solid #1E293B !important;
+    }
+    body.theme-linear-dark .bg-white {
+      background-color: #1E293B !important;
+      border: 1px solid #334155 !important;
+      color: #F8FAFC !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
+    }
+    body.theme-linear-dark .bg-slate-50,
+    body.theme-linear-dark .bg-slate-100,
+    body.theme-linear-dark .bg-slate-200,
+    body.theme-linear-dark .bg-slate-200\/50,
+    body.theme-linear-dark .bg-slate-200\/60,
+    body.theme-linear-dark .bg-slate-200\/90,
+    body.theme-linear-dark .bg-slate-100\/60 {
+      background-color: #1E293B !important;
+      border-color: #334155 !important;
+    }
+    /* High-Contrast WCAG AA Typography */
+    body.theme-linear-dark .text-slate-900,
+    body.theme-linear-dark .text-slate-800,
+    body.theme-linear-dark h1,
+    body.theme-linear-dark h2,
+    body.theme-linear-dark h3 {
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark label,
+    body.theme-linear-dark .text-slate-500,
+    body.theme-linear-dark .text-slate-400 {
+      color: #94A3B8 !important; /* Abu-abu terang */
+    }
+    body.theme-linear-dark .text-slate-600,
+    body.theme-linear-dark .text-slate-700 {
+      color: #CBD5E1 !important;
+    }
+    /* Input Container & Fields in Linear Dark */
+    body.theme-linear-dark input,
+    body.theme-linear-dark select,
+    body.theme-linear-dark textarea {
+      background-color: #0F172A !important;
+      border: 1px solid #334155 !important;
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark input:focus,
+    body.theme-linear-dark select:focus,
+    body.theme-linear-dark textarea:focus {
+      border-color: #38BDF8 !important;
+      box-shadow: 0 0 0 1px #38BDF8 !important;
+      outline: none !important;
+    }
+    body.theme-linear-dark input::placeholder,
+    body.theme-linear-dark textarea::placeholder {
+      color: #64748B !important;
+    }
+    body.theme-linear-dark .pointer-events-none {
+      color: #64748B !important; /* Simbol Rp */
+    }
+    body.theme-linear-dark .border-slate-100,
+    body.theme-linear-dark .border-slate-200,
+    body.theme-linear-dark .border-slate-200\/70,
+    body.theme-linear-dark .border-slate-200\/80,
+    body.theme-linear-dark .border-slate-300 {
+      border-color: #334155 !important;
+    }
+    /* Table Rows Linear Dark */
+    body.theme-linear-dark .payment-row {
+      background-color: #1E293B !important;
+      border-bottom: 1px solid #334155 !important;
+    }
+    body.theme-linear-dark .payment-row:hover {
+      background-color: #26334D !important;
+    }
+    body.theme-linear-dark table th {
+      background-color: #0F172A !important;
+      color: #94A3B8 !important;
+      border-bottom: 1px solid #334155 !important;
+    }
+    body.theme-linear-dark table tfoot tr {
+      background-color: #0F172A !important;
+      border-top: 1px solid #334155 !important;
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark #topbar-outlet-badge {
+      background-color: #064E3B !important;
+      color: #6EE7B7 !important;
+      border-color: #059669 !important;
+    }
+    body.theme-linear-dark #selisih-kpi-card,
+    body.theme-linear-dark #bap-adjusted-kpi-card {
+      background-color: #0F172A !important;
+      border: 1px solid #334155 !important;
+    }
+    /* Status Selisih Badges WCAG AA */
+    /* Short = teks #F87171, background #450A0A, border #7F1D1D */
+    body.theme-linear-dark .badge-short,
+    body.theme-linear-dark .bg-rose-100,
+    body.theme-linear-dark .bg-rose-50 {
+      background-color: #450A0A !important;
+      color: #F87171 !important;
+      border: 1px solid #7F1D1D !important;
+    }
+    /* Balance = teks #4ADE80, background #052E16, border #14532D */
+    body.theme-linear-dark .badge-balance,
+    body.theme-linear-dark .bg-emerald-100,
+    body.theme-linear-dark .bg-emerald-50 {
+      background-color: #052E16 !important;
+      color: #4ADE80 !important;
+      border: 1px solid #14532D !important;
+    }
+    /* Over = teks #FBBF24, background #451A03, border #78350F */
+    body.theme-linear-dark .badge-over,
+    body.theme-linear-dark .bg-amber-100,
+    body.theme-linear-dark .bg-amber-50 {
+      background-color: #451A03 !important;
+      color: #FBBF24 !important;
+      border: 1px solid #78350F !important;
+    }
+    /* Dropdown inside Linear Dark */
+    body.theme-linear-dark #theme-dropdown-btn {
+      background-color: #1E293B !important;
+      border-color: #334155 !important;
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark #theme-dropdown-btn #theme-current-label {
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark #theme-dropdown-menu {
+      background-color: #1E293B !important;
+      border-color: #334155 !important;
+    }
+    body.theme-linear-dark .theme-opt-item {
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark .theme-opt-item:hover,
+    body.theme-linear-dark .theme-opt-item.active-theme-opt {
+      background-color: #2D3B55 !important;
+    }
+    body.theme-linear-dark .theme-opt-item .opt-title {
+      color: #F8FAFC !important;
+    }
+    body.theme-linear-dark .theme-opt-item .opt-desc {
+      color: #94A3B8 !important;
+    }
+    body.theme-classic-ledger #theme-dropdown-btn {
+      background-color: #FFFFFF !important;
+      border: 1px solid #94A3B8 !important;
+      color: #0F172A !important;
+      border-radius: 4px !important;
+    }
+    body.theme-classic-ledger #theme-dropdown-menu {
+      border: 1px solid #94A3B8 !important;
+      border-radius: 4px !important;
+    }
+    body.theme-linear-dark .fixed.inset-0 .bg-white {
+      background-color: #1E293B !important;
+      border: 1px solid #334155 !important;
+      color: #F8FAFC !important;
+    }
+
+    /* -------------------------------------------------------------------------
+       4. SPLIT RECONCILIATION (Two-Column Desktop View)
+       ------------------------------------------------------------------------- */
+    body.theme-split-reconcile,
+    body.theme-split {
+      background-color: #F1F5F9 !important;
+      color: #0F172A !important;
+    }
+    body.theme-split-reconcile main,
+    body.theme-split main {
+      max-width: 1580px !important;
+      padding-left: 1.25rem !important;
+      padding-right: 1.25rem !important;
+    }
+    body.theme-split-reconcile .bg-white,
+    body.theme-split .bg-white {
+      border: 1px solid #CBD5E1 !important;
+      border-radius: 0.75rem !important;
+    }
+    @media (min-width: 860px) {
+      body.theme-split-reconcile #split-layout-wrapper,
+      body.theme-split #split-layout-wrapper {
+        display: grid !important;
+        grid-template-columns: minmax(420px, 1fr) minmax(580px, 1.35fr) !important;
+        gap: 1.25rem !important;
+        align-items: start !important;
+        grid-template-areas:
+          "banner     banner"
+          "identitas  reconcile"
+          "posscan    reconcile"
+          "voucher    reconcile"
+          "bap        reconcile"
+          "spvauth    reconcile" !important;
+      }
+      body.theme-split-reconcile #sec-banner-info,
+      body.theme-split #sec-banner-info {
+        grid-area: banner !important;
+      }
+      body.theme-split-reconcile #sec-identitas,
+      body.theme-split #sec-identitas {
+        grid-area: identitas !important;
+      }
+      body.theme-split-reconcile #sec-pos-scan,
+      body.theme-split #sec-pos-scan {
+        grid-area: posscan !important;
+      }
+      body.theme-split-reconcile #sec-voucher,
+      body.theme-split #sec-voucher {
+        grid-area: voucher !important;
+      }
+      body.theme-split-reconcile #sec-bap,
+      body.theme-split #sec-bap {
+        grid-area: bap !important;
+      }
+      body.theme-split-reconcile #sec-spv-auth,
+      body.theme-split #sec-spv-auth {
+        grid-area: spvauth !important;
+      }
+      body.theme-split-reconcile #sec-reconciliation-table,
+      body.theme-split #sec-reconciliation-table {
+        grid-area: reconcile !important;
+        position: sticky !important;
+        top: 4.75rem !important;
+        max-height: calc(100vh - 5.5rem) !important;
+        overflow-y: auto !important;
+        z-index: 30;
+        border: 2px solid #2563EB !important;
+        box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1) !important;
+      }
+    }
+  </style>
+
+  <script>
+    // 4 Theme Options
+    window.AVAILABLE_THEMES = ['fintech-clean', 'classic-ledger', 'linear-dark', 'split-reconcile'];
+
+    function toggleThemeDropdown(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('theme-dropdown-menu');
+      const chevron = document.getElementById('theme-dropdown-chevron');
+      if (!menu) return;
+      const isHidden = menu.classList.contains('hidden');
+      if (isHidden) {
+        menu.classList.remove('hidden');
+        if (chevron) chevron.classList.add('rotate-180');
+        document.getElementById('theme-dropdown-btn')?.setAttribute('aria-expanded', 'true');
+      } else {
+        closeThemeDropdown();
+      }
+    }
+
+    function closeThemeDropdown() {
+      const menu = document.getElementById('theme-dropdown-menu');
+      const chevron = document.getElementById('theme-dropdown-chevron');
+      if (menu) menu.classList.add('hidden');
+      if (chevron) chevron.classList.remove('rotate-180');
+      document.getElementById('theme-dropdown-btn')?.setAttribute('aria-expanded', 'false');
+    }
+
+    function selectTheme(themeName) {
+      applyTheme(themeName, true);
+      closeThemeDropdown();
+    }
+
+    function applyTheme(themeName, notify = false) {
+      if (themeName === 'compact') themeName = 'fintech-clean';
+      if (themeName === 'split') themeName = 'split-reconcile';
+      if (!window.AVAILABLE_THEMES.includes(themeName)) themeName = 'fintech-clean';
+
+      const allThemes = ['fintech-clean', 'classic-ledger', 'linear-dark', 'split-reconcile', 'compact', 'split'];
+      allThemes.forEach(t => {
+        document.body.classList.remove(`theme-${t}`);
+        document.documentElement.classList.remove(`theme-${t}`);
+        const optEl = document.getElementById(`opt-theme-${t}`);
+        if (optEl) {
+          optEl.classList.remove('bg-slate-100', 'ring-1', 'ring-slate-300', 'font-bold');
+        }
+      });
+
+      document.body.classList.add(`theme-${themeName}`);
+      document.documentElement.classList.add(`theme-${themeName}`);
+
+      if (themeName === 'linear-dark') {
+        document.documentElement.classList.add('dark');
+        document.body.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.body.classList.remove('dark');
+      }
+
+      try {
+        localStorage.setItem('kasir_ui_theme', themeName);
+      } catch (e) {}
+
+      const labels = {
+        'fintech-clean': 'Fintech Clean',
+        'classic-ledger': 'Classic Ledger',
+        'linear-dark': 'Linear Dark',
+        'split-reconcile': 'Split Reconciliation'
+      };
+      const dots = {
+        'fintech-clean': 'bg-emerald-500',
+        'classic-ledger': 'bg-blue-600',
+        'linear-dark': 'bg-sky-400',
+        'split-reconcile': 'bg-indigo-600'
+      };
+
+      const labelEl = document.getElementById('theme-current-label');
+      if (labelEl) labelEl.textContent = labels[themeName] || 'Fintech Clean';
+      const dotEl = document.getElementById('theme-active-dot');
+      if (dotEl) dotEl.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dots[themeName] || 'bg-emerald-500'}`;
+
+      const activeOpt = document.getElementById(`opt-theme-${themeName}`);
+      if (activeOpt) {
+        activeOpt.classList.add('bg-slate-100', 'ring-1', 'ring-slate-300');
+      }
+
+      if (notify) {
+        showThemeNotice(labels[themeName], themeName);
+      }
+
+      if (typeof window.recalculateAll === 'function') {
+        window.recalculateAll();
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTheme(themeName) {
+      applyTheme(themeName, true);
+    }
+
+    function showThemeNotice(themeTitle, themeKey) {
+      let t = document.getElementById('theme-toast-instant');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'theme-toast-instant';
+        t.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:99999;padding:10px 16px;border-radius:12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 10px 25px -5px rgba(0,0,0,0.3);transition:all 0.25s cubic-bezier(0.16,1,0.3,1);transform:translateY(20px);opacity:0;pointer-events:none;font-family:sans-serif;';
+        document.body.appendChild(t);
+      }
+
+      if (themeKey === 'linear-dark') {
+        t.style.backgroundColor = '#1E293B';
+        t.style.color = '#38BDF8';
+        t.style.border = '1px solid #38BDF8';
+      } else if (themeKey === 'classic-ledger') {
+        t.style.backgroundColor = '#0F172A';
+        t.style.color = '#93C5FD';
+        t.style.border = '1px solid #3B82F6';
+      } else if (themeKey === 'split-reconcile') {
+        t.style.backgroundColor = '#0F172A';
+        t.style.color = '#A5B4FC';
+        t.style.border = '1px solid #6366F1';
+      } else {
+        t.style.backgroundColor = '#0F172A';
+        t.style.color = '#34D399';
+        t.style.border = '1px solid #10B981';
+      }
+
+      t.innerHTML = `<span>🎨</span> <span>Tema aktif: <b>${themeTitle}</b></span>`;
+      t.style.opacity = '1';
+      t.style.transform = 'translateY(0)';
+
+      clearTimeout(window._themeToastTimer);
+      window._themeToastTimer = setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transform = 'translateY(20px)';
+      }, 2500);
+    }
+
+    window.switchTheme = switchTheme;
+    window.selectTheme = selectTheme;
+    window.toggleThemeDropdown = toggleThemeDropdown;
+    window.closeThemeDropdown = closeThemeDropdown;
+    window.applyTheme = applyTheme;
+    window.initTheme = function() {
+      let saved = localStorage.getItem('kasir_ui_theme') || 'fintech-clean';
+      if (saved === 'compact') saved = 'fintech-clean';
+      if (saved === 'split') saved = 'split-reconcile';
+      applyTheme(saved, false);
+    };
+
+    // Pre-apply class to prevent flash
+    (function() {
+      let saved = localStorage.getItem('kasir_ui_theme') || 'fintech-clean';
+      if (saved === 'compact') saved = 'fintech-clean';
+      if (saved === 'split') saved = 'split-reconcile';
+      document.documentElement.classList.add(`theme-${saved}`);
+      if (saved === 'linear-dark') {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('theme-dropdown-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        closeThemeDropdown();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeThemeDropdown();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.initTheme();
+    });
+  </script>
 </head>
-<body class="bg-slate-200/60 text-slate-800 antialiased min-h-screen pb-24 font-sans selection:bg-emerald-100 selection:text-emerald-900">
+<body class="theme-fintech-clean bg-slate-200/60 text-slate-800 antialiased min-h-screen pb-24 font-sans selection:bg-emerald-100 selection:text-emerald-900">
 
   <!-- Top Bar Kasir -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
-      <div class="flex items-center space-x-3.5">
-        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs ring-1 ring-slate-800 shrink-0">
-          <i data-lucide="calculator" class="w-5 h-5 text-emerald-400"></i>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2.5">
+      <div class="flex items-center space-x-3 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-xs ring-1 ring-slate-800 shrink-0">
+          <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i>
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">Closing Kasir & Penjualan Harian</h1>
-            <span id="topbar-outlet-badge" class="text-[11px] px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 font-mono tracking-tight">
+            <h1 class="font-bold text-slate-900 text-xs sm:text-sm leading-tight tracking-tight">Closing Kasir & Rekonsiliasi</h1>
+            <span id="topbar-outlet-badge" class="text-[10.5px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 font-mono tracking-tight">
               DPMS
             </span>
           </div>
-          <p class="text-xs text-slate-500 font-medium" id="current-clock">Loading...</p>
+          <p class="text-[11px] text-slate-500 font-medium" id="current-clock">Loading...</p>
         </div>
       </div>
       
-      <!-- Right Action / Switch Page -->
-      <div class="flex items-center space-x-2.5">
-        <a href="index.html" class="text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-medium border border-slate-200 shadow-2xs transition flex items-center space-x-1.5 active:scale-[0.98]" title="Kembali ke Beranda Portal">
+      <!-- Right Action / Switch Page & Theme Switcher -->
+      <div class="flex items-center space-x-2 sm:space-x-2.5">
+        <!-- Interactive Theme Switcher Dropdown (4 Options) -->
+        <div class="relative inline-block text-left" id="theme-dropdown-wrapper">
+          <button type="button" id="theme-dropdown-btn" onclick="toggleThemeDropdown(event)" aria-haspopup="true" aria-expanded="false" 
+            class="flex items-center space-x-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold shadow-2xs transition active:scale-[0.98] cursor-pointer"
+            title="Pilih Tema Tampilan Closingan Kasir">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" id="theme-active-dot"></span>
+            <span class="text-slate-500 font-normal hidden sm:inline">Tema:</span>
+            <span id="theme-current-label" class="font-bold text-slate-900">Fintech Clean</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" id="theme-dropdown-chevron"></i>
+          </button>
+          
+          <div id="theme-dropdown-menu" class="hidden absolute right-0 mt-2 w-72 sm:w-80 rounded-xl border border-slate-200 bg-white shadow-xl z-50 p-1.5 ring-1 ring-black/5 divide-y divide-slate-100 transition-all">
+            <div class="p-1 space-y-1">
+              <!-- Option 1: Fintech Clean -->
+              <button type="button" onclick="selectTheme('fintech-clean')" id="opt-theme-fintech-clean" 
+                class="theme-opt-item w-full text-left p-2.5 rounded-lg flex items-start space-x-3 hover:bg-slate-100 transition text-slate-800 group">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 mt-1 shrink-0 ring-2 ring-emerald-200"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-bold text-slate-900 flex items-center justify-between">
+                    <span class="opt-title">1. Fintech Clean</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold uppercase tracking-wider shrink-0 ml-1">Modern</span>
+                  </div>
+                  <p class="opt-desc text-[11px] text-slate-500 mt-0.5 leading-snug">Canvas off-white, card putih rapi, badge selisih lembut, tipografi korporat.</p>
+                </div>
+              </button>
+
+              <!-- Option 2: Classic Ledger -->
+              <button type="button" onclick="selectTheme('classic-ledger')" id="opt-theme-classic-ledger" 
+                class="theme-opt-item w-full text-left p-2.5 rounded-lg flex items-start space-x-3 hover:bg-slate-100 transition text-slate-800 group">
+                <span class="w-3 h-3 rounded-full bg-blue-600 mt-1 shrink-0 ring-2 ring-blue-200"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-bold text-slate-900 flex items-center justify-between">
+                    <span class="opt-title">2. Classic Ledger</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold uppercase tracking-wider shrink-0 ml-1">Auditor</span>
+                  </div>
+                  <p class="opt-desc text-[11px] text-slate-500 mt-0.5 leading-snug">Kertas kerja akuntansi, selisih minus dlm kurung (Rp), garis ganda footer.</p>
+                </div>
+              </button>
+
+              <!-- Option 3: Linear Dark -->
+              <button type="button" onclick="selectTheme('linear-dark')" id="opt-theme-linear-dark" 
+                class="theme-opt-item w-full text-left p-2.5 rounded-lg flex items-start space-x-3 hover:bg-slate-100 transition text-slate-800 group">
+                <span class="w-3 h-3 rounded-full bg-sky-400 mt-1 shrink-0 ring-2 ring-sky-200"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-bold text-slate-900 flex items-center justify-between">
+                    <span class="opt-title">3. Linear Dark</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-400 font-semibold uppercase tracking-wider shrink-0 ml-1">WCAG AA</span>
+                  </div>
+                  <p class="opt-desc text-[11px] text-slate-500 mt-0.5 leading-snug">Slate gelap pekat, kontras tinggi #F8FAFC, indikator selisih tegas.</p>
+                </div>
+              </button>
+
+              <!-- Option 4: Split Reconciliation -->
+              <button type="button" onclick="selectTheme('split-reconcile')" id="opt-theme-split-reconcile" 
+                class="theme-opt-item w-full text-left p-2.5 rounded-lg flex items-start space-x-3 hover:bg-slate-100 transition text-slate-800 group">
+                <span class="w-3 h-3 rounded-full bg-indigo-600 mt-1 shrink-0 ring-2 ring-indigo-200"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-bold text-slate-900 flex items-center justify-between">
+                    <span class="opt-title">4. Split Reconciliation</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold uppercase tracking-wider shrink-0 ml-1">2-Kolom</span>
+                  </div>
+                  <p class="opt-desc text-[11px] text-slate-500 mt-0.5 leading-snug">Desktop 2 kolom: kiri form input fisik, kanan panel sticky rekonsiliasi.</p>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <a href="index.html" class="text-xs px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-medium border border-slate-200 shadow-2xs transition flex items-center space-x-1.5 active:scale-[0.98]" title="Kembali ke Beranda Portal">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-400"></i>
-          <span class="hidden sm:inline">Portal Utama</span>
+          <span class="hidden lg:inline">Portal Utama</span>
         </a>
-        <div id="draft-indicator" class="flex items-center space-x-1.5 text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold shadow-2xs">
+        <div id="draft-indicator" class="hidden sm:flex items-center space-x-1.5 text-xs px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold shadow-2xs">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span id="draft-text">Draft Tersimpan</span>
         </div>
@@ -65,129 +749,171 @@
   </header>
 
   <!-- Main Kasir Container -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <main id="kasir-main-container" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
 
-    <!-- Banner Info Closing Shift -->
-    <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex items-start space-x-3.5 text-amber-900 shadow-2xs">
-      <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
-        <i data-lucide="clock" class="w-4 h-4"></i>
-      </div>
-      <div class="text-xs sm:text-sm">
-        <p class="font-bold text-amber-950">Laporan Closing Harian (Di atas Pukul 22:00 WIB)</p>
-        <p class="text-amber-800/90 mt-0.5 leading-relaxed">
-          Diisi via smartphone/tablet. Bandingkan rekonsiliasi data POS dengan uang fisik, settlement EDC, dan voucher. Foto settlement otomatis di-rename dengan format baku <span class="font-mono font-bold bg-amber-100/70 px-1 py-0.5 rounded text-amber-900">[nama EDC]_[ddmmyy]_[inisial outlet]</span>.
-        </p>
-      </div>
-    </div>
+    <!-- Wrapper for standard vertical flow or Split 2-Column Desktop Grid -->
+    <div id="split-layout-wrapper" class="space-y-5">
 
-    <!-- ========================================================================= -->
-    <!-- IDENTITAS OUTLET & PETUGAS (DENGAN DROPDOWN MASTER OUTLET)                -->
-    <!-- ========================================================================= -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
-      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
-        <div class="flex items-center space-x-2.5">
-          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-            <i data-lucide="map-pin" class="w-4 h-4"></i>
+      <!-- ========================================================================= -->
+      <!-- USER ROLE & OTORISASI OUTLET BAR (KASIR / SPV / AM)                       -->
+      <!-- ========================================================================= -->
+      <div id="sec-user-role-bar" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-white shadow-sm">
+        <div class="flex items-center space-x-3.5">
+          <div id="role-badge-icon" class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-sm shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
           </div>
-          <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Identitas Outlet & Petugas</h2>
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-xs text-slate-400 font-medium">Petugas Aktif:</span>
+              <span id="current-user-name" class="font-bold text-white text-xs sm:text-sm">Budi Santoso</span>
+              <span id="current-user-role-badge" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500 text-slate-950">
+                ROLE: KASIR
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 mt-0.5" id="current-user-role-desc">
+              Hak Akses: Input Data Closing & Upload Foto Settlement EDC.
+            </p>
+          </div>
         </div>
-        <span class="text-xs font-mono font-medium text-slate-400 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200" id="kasir-report-id">ID: KSR-...</span>
+
+        <div class="flex items-center space-x-2 self-start md:self-auto flex-wrap gap-y-1">
+          <!-- Role Switcher -->
+          <div class="inline-flex items-center p-1 bg-slate-800 rounded-xl border border-slate-700 text-xs">
+            <span class="text-[10px] text-slate-400 px-2 font-medium hidden sm:inline">Role:</span>
+            <button type="button" onclick="switchActiveRole('kasir')" id="btn-role-kasir" class="cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 transition">Kasir</button>
+            <button type="button" onclick="switchActiveRole('spv')" id="btn-role-spv" class="cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">SPV</button>
+            <button type="button" onclick="switchActiveRole('am')" id="btn-role-am" class="cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition">AM</button>
+          </div>
+
+          <!-- AM Panel Button (Hanya Muncul untuk AM) -->
+          <button type="button" onclick="openAmOutletManagerModal()" id="btn-am-outlet-manager" class="hidden cursor-pointer select-none px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <span class="pointer-events-none">Kelola Akses Outlet</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Baris 1: Outlet & Tanggal Closing -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <!-- DROPDOWN MASTER OUTLET: [Inisial]_[Nama Outlet] -->
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-            <span>Pilih Outlet ([Inisial]_[Nama Outlet])</span>
-            <span class="text-[10px] font-normal text-slate-400">Master Outlet.xlsx</span>
-          </label>
-          <div class="relative">
-            <select id="kasir-outlet-select" onchange="onOutletSelectChange(this.value)" class="w-full px-3.5 py-2.5 bg-slate-50/60 hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs appearance-none pr-9 transition">
-              <!-- Options populated dynamically from master-outlets.js -->
-            </select>
-            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+      <!-- Banner Info Closing Shift -->
+      <div id="sec-banner-info" class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex items-start space-x-3.5 text-amber-900 shadow-2xs">
+        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+        </div>
+        <div class="text-xs sm:text-sm">
+          <p class="font-bold text-amber-950">Laporan Closing Harian (Di atas Pukul 22:00 WIB)</p>
+          <p class="text-amber-800/90 mt-0.5 leading-relaxed">
+            Diisi via smartphone/tablet. Bandingkan rekonsiliasi data POS dengan uang fisik, settlement EDC, dan voucher. Foto settlement otomatis di-rename dengan format baku <span class="font-mono font-bold bg-amber-100/70 px-1 py-0.5 rounded text-amber-900">[nama EDC]_[ddmmyy]_[inisial outlet]</span>.
+          </p>
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- IDENTITAS OUTLET & PETUGAS (DENGAN DROPDOWN MASTER OUTLET)                -->
+      <!-- ========================================================================= -->
+      <div id="sec-identitas" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+        <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+            </div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base tracking-tight">Identitas Outlet & Petugas</h2>
+          </div>
+          <span class="text-xs font-mono font-medium text-slate-400 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200" id="kasir-report-id">ID: KSR-...</span>
+        </div>
+
+        <!-- Baris 1: Outlet & Tanggal Closing -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- DROPDOWN MASTER OUTLET: [Inisial]_[Nama Outlet] -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Pilih Outlet ([Inisial]_[Nama Outlet])</span>
+              <span class="text-[10px] font-normal text-slate-400">Master Outlet.xlsx</span>
+            </label>
+            <div class="relative">
+              <select id="kasir-outlet-select" tabindex="1" onchange="onOutletSelectChange(this.value)" class="w-full px-3.5 py-2.5 bg-slate-50/60 hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs appearance-none pr-9 transition">
+                <!-- Options populated dynamically from master-outlets.js -->
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-            <span>Tanggal Closing</span>
-            <span id="date-revision-badge" class="hidden text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5 rounded-full flex items-center space-x-1">
-              <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i>
-              <span>Mode Revisi</span>
-            </span>
-          </label>
-          <input type="date" id="kasir-tanggal" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
-          <span class="text-[10px] text-slate-400 mt-1 block">Default: Hari ini atau maksimal kemarin (H-1).</span>
-        </div>
-      </div>
-
-      <!-- Revision Mode Active Banner -->
-      <div id="revision-mode-banner" class="hidden p-3.5 bg-amber-50 border-2 border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-2xs">
-        <div class="flex items-center space-x-2">
-          <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-600 shrink-0"></i>
           <div>
-            <span class="font-bold text-amber-950">MODE REVISI LAPORAN:</span>
-            <span id="revision-banner-text" class="text-amber-900 ml-1">Mengedit laporan closing tanggal lampau.</span>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Tanggal Closing</span>
+              <span id="date-revision-badge" class="hidden text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5 rounded-full flex items-center space-x-1">
+                <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i>
+                <span>Mode Revisi</span>
+              </span>
+            </label>
+            <input type="date" id="kasir-tanggal" tabindex="2" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+            <span class="text-[10px] text-slate-400 mt-1 block">Default: Hari ini atau maksimal kemarin (H-1).</span>
           </div>
         </div>
-        <button type="button" onclick="cancelRevisionModeAndResetToday()" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition shadow-2xs self-start sm:self-auto">
-          Batalkan Revisi / Kembali ke Hari Ini
-        </button>
+
+        <!-- Revision Mode Active Banner -->
+        <div id="revision-mode-banner" class="hidden p-3.5 bg-amber-50 border-2 border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-2xs">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <div>
+              <span class="font-bold text-amber-950">MODE REVISI LAPORAN:</span>
+              <span id="revision-banner-text" class="text-amber-900 ml-1">Mengedit laporan closing tanggal lampau.</span>
+            </div>
+          </div>
+          <button type="button" onclick="cancelRevisionModeAndResetToday()" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition shadow-2xs self-start sm:self-auto">
+            Batalkan Revisi / Kembali ke Hari Ini
+          </button>
+        </div>
+
+        <!-- Baris 2: Nama Kasir (Shift 1 & Shift 2) dan Supervisor Outlet DALAM 1 BARIS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Nama Kasir (Shift 1) <span class="text-rose-500">*</span></span>
+              <span class="text-[10px] text-slate-500 font-semibold bg-slate-200 px-1.5 py-0.5 rounded">Shift 1</span>
+            </label>
+            <input type="text" id="kasir-nama" tabindex="3" placeholder="Contoh: Budi Santoso" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Nama Kasir (Shift 2)</span>
+              <span class="text-[10px] text-slate-500 font-semibold bg-slate-200 px-1.5 py-0.5 rounded">Shift 2</span>
+            </label>
+            <input type="text" id="kasir-nama-shift2" tabindex="4" placeholder="Contoh: Siti Rahma" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <span>Supervisor Outlet <span class="text-rose-500">*</span></span>
+              <span class="text-[10px] text-emerald-800 font-semibold bg-emerald-100 px-1.5 py-0.5 rounded">Otorisasi</span>
+            </label>
+            <input type="text" id="kasir-spv" tabindex="5" placeholder="Contoh: Hendra Wijaya (SPV)" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+          </div>
+        </div>
+
+        <!-- Baris 3: Info Format Rename Berkas -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+          <div class="flex items-center space-x-2 font-mono text-[11px] text-emerald-800 bg-emerald-50/90 px-3 py-1.5 rounded-lg border border-emerald-200/80 shadow-2xs w-full sm:w-auto">
+            <i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+            <span>Format Rename Berkas: <b class="font-bold underline" id="preview-filename-sample">CIMB_240926_DPMS.jpg</b></span>
+          </div>
+        </div>
       </div>
-
-      <!-- Baris 2: Nama Kasir (Shift 1 & Shift 2) dan Supervisor Outlet DALAM 1 BARIS -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-            <span>Nama Kasir (Shift 1) <span class="text-rose-500">*</span></span>
-            <span class="text-[10px] text-slate-500 font-semibold bg-slate-200 px-1.5 py-0.5 rounded">Shift 1</span>
-          </label>
-          <input type="text" id="kasir-nama" placeholder="Contoh: Budi Santoso" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-            <span>Nama Kasir (Shift 2)</span>
-            <span class="text-[10px] text-slate-500 font-semibold bg-slate-200 px-1.5 py-0.5 rounded">Shift 2</span>
-          </label>
-          <input type="text" id="kasir-nama-shift2" placeholder="Contoh: Siti Rahma" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
-            <span>Supervisor Outlet <span class="text-rose-500">*</span></span>
-            <span class="text-[10px] text-emerald-800 font-semibold bg-emerald-100 px-1.5 py-0.5 rounded">Otorisasi</span>
-          </label>
-          <input type="text" id="kasir-spv" placeholder="Contoh: Hendra Wijaya (SPV)" oninput="saveKasirDraft(false)" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
-        </div>
-      </div>
-
-      <!-- Baris 3: Info Format Rename Berkas -->
-      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-        <div class="flex items-center space-x-2 font-mono text-[11px] text-emerald-800 bg-emerald-50/90 px-3 py-1.5 rounded-lg border border-emerald-200/80 shadow-2xs w-full sm:w-auto">
-          <i data-lucide="file-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-          <span>Format Rename Berkas: <b class="font-bold underline" id="preview-filename-sample">CIMB_240926_DPMS.jpg</b></span>
-        </div>
-      </div>
-    </div>
 
     <!-- ========================================================================= -->
     <!-- FITUR: SCAN & AUTO-FILL STRUK POS SUMMARY (OCR & SMART PARSER)            -->
     <!-- ========================================================================= -->
-    <div class="bg-gradient-to-br from-emerald-900 to-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+    <div id="sec-pos-scan" class="bg-slate-900 border border-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-start space-x-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 shadow-inner">
-            <i data-lucide="scan-line" class="w-6 h-6"></i>
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
           </div>
           <div>
             <div class="flex items-center space-x-2">
-              <h2 class="font-bold text-base sm:text-lg text-white">Scan Payment Summary POS</h2>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">Auto-Fill</span>
+              <h2 class="font-bold text-sm sm:text-base text-white">Scan Payment Summary POS</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Auto-Fill</span>
             </div>
             <p class="text-xs text-slate-300 mt-1">
               Foto struk POS Summary mesin kasir. Sistem otomatis mengekstrak nominal CASH, EDC (BCA, BRI, CIMB, dll), GRAB, GO-BIZ, ShopeePay, dan MEMBER DEPOSIT langsung ke kolom POS!
@@ -196,7 +922,7 @@
         </div>
 
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 self-start sm:self-auto shrink-0">
-          <button type="button" onclick="triggerPosScanUpload()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-2 shadow-lg shadow-emerald-500/25 active:scale-[0.98]">
+          <button type="button" onclick="triggerPosScanUpload()" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-2 shadow-xs active:scale-[0.98]">
             <i data-lucide="camera" class="w-4 h-4"></i>
             <span>Foto / Upload Struk POS</span>
           </button>
@@ -231,11 +957,11 @@
         <div id="ocr-badges-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs"></div>
 
         <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" onclick="clearExtractedPosValues()" class="px-4 py-2.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-2xs active:scale-[0.98]">
+          <button type="button" onclick="clearExtractedPosValues()" class="px-4 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-2xs active:scale-[0.98]">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i>
             <span>Kosongkan Nilai POS</span>
           </button>
-          <button type="button" onclick="applyExtractedPosValues()" class="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-2 shadow-md active:scale-[0.98]">
+          <button type="button" onclick="applyExtractedPosValues()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-2 shadow-sm active:scale-[0.98]">
             <i data-lucide="check" class="w-4 h-4"></i>
             <span>⚡ Masukkan ke Kolom POS Rekonsiliasi</span>
           </button>
@@ -244,7 +970,7 @@
     </div>
 
     <!-- Tabel Rekonsiliasi Payment Method (POS vs Aktual) -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-300 shadow-sm space-y-5">
+    <div id="sec-reconciliation-table" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-300 shadow-sm space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-200 gap-3">
         <div>
           <div class="flex flex-wrap items-center gap-2">
@@ -364,7 +1090,7 @@
     <!-- ========================================================================= -->
     <!-- SECTION DATA VOUCHER (AUTO HITUNG TOTAL LEMBAR + NOTES)                   -->
     <!-- ========================================================================= -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+    <div id="sec-voucher" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-100 gap-3">
         <div>
           <div class="flex items-center space-x-2.5">
@@ -400,7 +1126,7 @@
     </div>
 
     <!-- SECTION BERITA ACARA PERISTIWA (BAP) FLEKSIBEL -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+    <div id="sec-bap" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-100 gap-3">
         <div>
           <div class="flex items-center space-x-2.5">
@@ -469,7 +1195,7 @@
     </div>
 
     <!-- Otorisasi Supervisor & Pernyataan Closing -->
-    <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+    <div id="sec-spv-auth" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
         <div class="flex items-center space-x-2.5">
           <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -492,7 +1218,7 @@
           </p>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Tambahan Kasir (Opsional)</label>
-            <textarea id="kasir-notes" rows="2" placeholder="Catatan operasional kasir..." class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition"></textarea>
+            <textarea id="kasir-notes" tabindex="200" rows="2" placeholder="Catatan operasional kasir..." class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition"></textarea>
           </div>
         </div>
 
@@ -507,11 +1233,11 @@
           </p>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">PIN / Kode Otorisasi Supervisor <span class="text-rose-500">*</span></label>
-            <input type="password" id="spv-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Masukkan 4-6 Digit PIN" class="w-full px-3 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-mono text-center tracking-widest font-bold text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+            <input type="password" id="spv-pin" tabindex="201" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Masukkan 4-6 Digit PIN" class="w-full px-3 py-2.5 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-sm font-mono text-center tracking-widest font-bold text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Supervisor untuk HO Accounting (Opsional)</label>
-            <input type="text" id="spv-notes" placeholder="Contoh: Selisih minus Rp 10.000 diganti kasir on duty" class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
+            <input type="text" id="spv-notes" tabindex="202" placeholder="Contoh: Selisih minus Rp 10.000 diganti kasir on duty" class="w-full px-3 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 shadow-2xs transition">
           </div>
         </div>
       </div>
@@ -531,13 +1257,15 @@
             <i data-lucide="save" class="w-4 h-4 text-slate-500"></i>
             <span>Simpan Draft Lokal</span>
           </button>
-          <button type="button" onclick="submitKasirReport()" class="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm shadow-emerald-600/30 flex items-center justify-center space-x-2 active:scale-[0.98]">
+          <button type="button" tabindex="203" onclick="submitKasirReport()" class="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm shadow-emerald-600/30 flex items-center justify-center space-x-2 active:scale-[0.98]">
             <i data-lucide="send" class="w-4 h-4"></i>
             <span>Kirim Laporan Closing Final</span>
           </button>
         </div>
       </div>
     </div>
+
+    </div> <!-- End split-layout-wrapper -->
 
   </main>
 
@@ -612,6 +1340,137 @@
     </div>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL AREA MANAGER: KELOLA OTORISASI AKSES OUTLET & TIM PERBANTUAN (BKO)  -->
+  <!-- ========================================================================= -->
+  <div id="modal-am-manager" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h3 class="font-bold text-slate-900 text-base sm:text-lg">Kelola Otorisasi Outlet (Area Manager)</h3>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-400 text-slate-950">Role: AM</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Atur hak akses kasir/SPV dan penugasan tim yang diperbantukan (BKO) di outlet lain secara real-time.
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAmOutletManagerModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Card 1: Form Otorisasi Akses Baru -->
+      <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center space-x-1.5">
+            <i data-lucide="user-plus" class="w-4 h-4 text-emerald-600"></i>
+            <span>Beri Hak Akses / Penugasan Baru</span>
+          </span>
+          <span class="text-[11px] text-slate-500">Tersinkron ke Supabase Cloud</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Pilih User -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Petugas (User)</label>
+            <select id="am-form-user-email" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+              <option value="spv.hendra@rmb.com">Hendra Wijaya (SPV) - spv.hendra@rmb.com</option>
+              <option value="kasir.dpms@rmb.com">Budi Santoso (Kasir) - kasir.dpms@rmb.com</option>
+              <option value="kasir.siti@rmb.com">Siti Rahma (Kasir) - kasir.siti@rmb.com</option>
+            </select>
+          </div>
+
+          <!-- Pilih Outlet Target -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Outlet Target</label>
+            <select id="am-form-outlet-code" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+              <!-- Populated dynamically via JS -->
+            </select>
+          </div>
+
+          <!-- Status Penugasan -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Penugasan</label>
+            <select id="am-form-assigned-as" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+              <option value="perbantuan">Perbantuan / BKO (Staf Diperbantukan Sementara)</option>
+              <option value="permanent">Penempatan Tetap (Permanen)</option>
+            </select>
+          </div>
+
+          <!-- Masa Berlaku -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Masa Berlaku (Berlaku Sampai)</label>
+            <input type="date" id="am-form-valid-until" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <!-- Catatan AM -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan AM (Alasan Penugasan)</label>
+          <input type="text" id="am-form-notes" placeholder="Contoh: Perbantuan backup closing & audit SPV selama 1 minggu" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+        </div>
+
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="submitAmGrantAuthorization()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center space-x-1.5 shadow-sm active:scale-[0.98]">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>Simpan & Terapkan Otorisasi</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 2: Daftar Otorisasi Aktif -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center space-x-1.5">
+            <i data-lucide="list" class="w-4 h-4 text-slate-600"></i>
+            <span>Daftar Otorisasi Outlet Aktif</span>
+          </span>
+          <button type="button" onclick="renderAmAccessTable()" class="text-[11px] text-amber-700 hover:text-amber-800 font-semibold flex items-center space-x-1">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+            <span>Refresh Data</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100/80 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Petugas</th>
+                <th class="py-2.5 px-3">Role</th>
+                <th class="py-2.5 px-3">Outlet Diberikan</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Berlaku Sampai</th>
+                <th class="py-2.5 px-3">Catatan</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="am-access-table-body" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="7" class="py-4 text-center text-slate-400 text-xs">Memuat data otorisasi dari Supabase...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pt-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeAmOutletManagerModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
   <!-- Modal Peringatan Tanggal Lampau / Revisi Laporan -->
   <div id="modal-date-warning" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-amber-400 p-5 space-y-4">
@@ -659,6 +1518,6 @@
     </div>
   </div>
 
-  <script src="kasir.js"></script>
+  <script src="kasir.js?v=20260928_rev2"></script>
 </body>
 </html>

@@ -3,10 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon-192.svg">
   <title>Portal Operasional & Audit Outlet F&B - Semarang</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="styles.css">
+  <!-- Supabase Cloud Sync -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -45,7 +54,7 @@
       </div>
       <div class="text-right">
         <span class="text-xs font-mono font-medium text-slate-500 block" id="current-clock">Loading...</span>
-        <span class="text-[11px] text-emerald-700 font-semibold flex items-center justify-end"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block mr-1.5 animate-pulse"></span>Server Aktif</span>
+        <span class="text-[11px] text-emerald-700 font-semibold flex items-center justify-end" id="cloud-sync-status"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block mr-1.5 animate-pulse"></span>Supabase Aktif</span>
       </div>
     </div>
   </header>
@@ -60,8 +69,8 @@
         <p class="text-xs sm:text-sm text-slate-500">Laporan closing kasir dan audit bahan baku dipisahkan pada 2 tautan khusus yang independen.</p>
       </div>
 
-      <!-- 2 LARGE CARDS (2 SEPARATE LINKS) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- 3 MODULE CARDS -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         
         <!-- CARD 1: LINK CLOSING KASIR -->
         <a href="kasir.html" class="group block bg-white rounded-3xl p-6 border-2 border-emerald-500/20 hover:border-emerald-500 shadow-sm hover:shadow-xl transition-all duration-200 relative overflow-hidden">
@@ -127,6 +136,36 @@
           </div>
         </a>
 
+        <!-- CARD 3: DIGITAL FORMS & APPROVAL -->
+        <a href="forms.html" class="group block bg-white rounded-3xl p-6 border-2 border-slate-900/15 hover:border-slate-900 shadow-sm hover:shadow-xl transition-all duration-200 relative overflow-hidden">
+          <div class="relative z-10 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="file-check-2" class="w-6 h-6"></i>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-300">
+                21 Outlet &amp; HO
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-900 text-base sm:text-lg group-hover:text-slate-700 transition">
+                3. Digital Forms &amp; Approval
+              </h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2">
+                Form Disposal, Breakage, Spoilage, Surat Jalan, dan Down Payment dengan nomor urut sekuensial, tracking approval bertingkat, koreksi fisik, dan cetak A4.
+              </p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-400 font-medium">Alur: Bertingkat &amp; Realtime</span>
+              <span class="font-bold text-slate-900 flex items-center group-hover:translate-x-1 transition-transform">
+                Buka Digital Forms <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+              </span>
+            </div>
+          </div>
+        </a>
+
       </div>
     </div>
 
@@ -176,20 +215,23 @@
         </div>
         <div class="p-3 bg-slate-50 rounded-2xl border border-slate-200">
           <span class="text-slate-400 block text-[11px]">Status Integrasi Cloud:</span>
-          <span class="font-bold text-emerald-700 text-xs flex items-center mt-1">
-            <i data-lucide="check-circle" class="w-3.5 h-3.5 mr-1 text-emerald-600"></i> Terhubung Sheets
+          <span class="font-bold text-emerald-700 text-xs flex items-center mt-1" id="metric-cloud-status">
+            <i data-lucide="cloud" class="w-3.5 h-3.5 mr-1 text-emerald-600"></i> Supabase Cloud (Active)
           </span>
         </div>
       </div>
 
       <!-- Sub Tabs: Closing Kasir vs Audit Bahan -->
       <div class="space-y-4">
-        <div class="flex items-center space-x-2 border-b border-slate-100 pb-2">
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-2">
           <button onclick="switchRekapView('kasir')" id="tab-btn-kasir" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 transition">
             Data Closing Kasir (<span id="tab-count-kasir">0</span>)
           </button>
           <button onclick="switchRekapView('audit')" id="tab-btn-audit" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition">
             Data Audit Bahan Baku (<span id="tab-count-audit">0</span>)
+          </button>
+          <button onclick="switchRekapView('forms')" id="tab-btn-forms" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition">
+            Data Digital Forms (<span id="tab-count-forms">0</span>)
           </button>
         </div>
 
@@ -237,6 +279,29 @@
           </table>
           <div id="rekap-empty-audit" class="py-8 text-center text-slate-400 text-xs">
             Belum ada laporan audit bahan yang tersimpan.
+          </div>
+        </div>
+
+        <!-- Table View: Digital Forms -->
+        <div id="rekap-view-forms" class="hidden overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2.5 px-3">No. Dokumen / Tgl</th>
+                <th class="py-2.5 px-3">Jenis Form</th>
+                <th class="py-2.5 px-3">Outlet / Divisi</th>
+                <th class="py-2.5 px-3">Pembuat</th>
+                <th class="py-2.5 px-3">Tahap Saat Ini</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rekap-tbody-forms" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+          <div id="rekap-empty-forms" class="py-8 text-center text-slate-400 text-xs">
+            Belum ada dokumen digital form yang tersimpan.
           </div>
         </div>
 

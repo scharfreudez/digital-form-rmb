@@ -11,3 +11,5 @@ $RECYCLE.BIN/
 # Logs & temp
 *.log
 *.tmp
+
+.vercel

@@ -3,7 +3,8 @@
 let portalState = {
   activeView: 'kasir',
   submittedKasir: [],
-  submittedAudit: []
+  submittedAudit: [],
+  submittedForms: []
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -11,7 +12,106 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
   renderDashboard();
   lucide.createIcons();
+  initCloudSync();
 });
+
+async function initCloudSync() {
+  const syncBadge = document.getElementById('cloud-sync-status');
+  if (syncBadge) {
+    syncBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500 inline-block mr-1.5 animate-ping"></span>Sinkronisasi Supabase...';
+  }
+
+  if (typeof window.fetchClosingReportsFromSupabase === 'function') {
+    const cloudKasir = await window.fetchClosingReportsFromSupabase();
+    if (cloudKasir && Array.isArray(cloudKasir)) {
+      cloudKasir.forEach(cr => {
+        const idx = portalState.submittedKasir.findIndex(k => k.id === cr.id);
+        const mapped = {
+          id: cr.id,
+          outlet: cr.outlet_name,
+          inisialOutlet: cr.outlet_code,
+          outletFullLabel: cr.outlet_name,
+          tanggal: cr.closing_date,
+          isRevision: cr.is_revision,
+          revisionOriginalId: cr.original_report_id,
+          namaKasir: cr.cashier_shift_1,
+          namaKasirShift2: cr.cashier_shift_2,
+          namaSpv: cr.spv_name,
+          totalPos: cr.total_pos,
+          totalActual: cr.total_actual,
+          totalDiff: cr.total_raw_diff,
+          isBalanced: cr.is_balanced,
+          bapList: cr.bap_records || [],
+          cloudSynced: true
+        };
+        if (idx >= 0) {
+          portalState.submittedKasir[idx] = { ...portalState.submittedKasir[idx], ...mapped };
+        } else {
+          portalState.submittedKasir.unshift(mapped);
+        }
+      });
+      renderDashboard();
+    }
+  }
+
+  if (typeof window.fetchAuditReportsFromSupabase === 'function') {
+    const cloudAudit = await window.fetchAuditReportsFromSupabase();
+    if (cloudAudit && Array.isArray(cloudAudit)) {
+      cloudAudit.forEach(ar => {
+        const idx = portalState.submittedAudit.findIndex(a => a.id === ar.id);
+        const mapped = {
+          id: ar.id,
+          outlet: ar.outlet_name,
+          outletFullLabel: ar.outlet_name,
+          tanggal: ar.audit_date,
+          auditor: ar.auditor_name,
+          saksi: ar.witness_name,
+          bahanNama: ar.material_name,
+          satuan: ar.unit,
+          frozen: { berat: ar.weight_frozen },
+          summary: {
+            thawingLossPct: ar.thawing_loss_pct,
+            finalYieldPct: ar.cooking_yield_pct
+          },
+          utensil: {
+            nama: ar.utensil_name,
+            volume: ar.utensil_capacity
+          },
+          cloudSynced: true
+        };
+        if (idx >= 0) {
+          portalState.submittedAudit[idx] = { ...portalState.submittedAudit[idx], ...mapped };
+        } else {
+          portalState.submittedAudit.unshift(mapped);
+        }
+      });
+      renderDashboard();
+    }
+  }
+
+  if (typeof window.fetchDigitalFormsFromSupabase === 'function') {
+    const cloudForms = await window.fetchDigitalFormsFromSupabase({ outletCode: 'ALL' });
+    if (cloudForms && Array.isArray(cloudForms)) {
+      portalState.submittedForms = cloudForms;
+      renderDashboard();
+    }
+  }
+
+  if (syncBadge) {
+    syncBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block mr-1.5 animate-pulse"></span>Supabase Realtime Aktif';
+  }
+
+  // Subscribe to Realtime Updates
+  if (typeof window.subscribeToRealtimeReports === 'function') {
+    window.subscribeToRealtimeReports(
+      () => { initCloudSync(); },
+      () => { initCloudSync(); }
+    );
+  }
+  if (typeof window.subscribeToDigitalFormsRealtime === 'function') {
+    window.subscribeToDigitalFormsRealtime(() => { initCloudSync(); });
+  }
+}
 
 function initClock() {
   function update() {
@@ -43,6 +143,8 @@ function renderDashboard() {
   document.getElementById('metric-count-audit').textContent = `${portalState.submittedAudit.length} Laporan`;
   document.getElementById('tab-count-kasir').textContent = portalState.submittedKasir.length;
   document.getElementById('tab-count-audit').textContent = portalState.submittedAudit.length;
+  const tabFormsCount = document.getElementById('tab-count-forms');
+  if (tabFormsCount) tabFormsCount.textContent = portalState.submittedForms.length;
 
   let totalBap = 0;
   portalState.submittedKasir.forEach(k => {
@@ -52,27 +154,78 @@ function renderDashboard() {
 
   renderKasirTable();
   renderAuditTable();
+  renderFormsTable();
 }
 
 function switchRekapView(view) {
   portalState.activeView = view;
   const btnK = document.getElementById('tab-btn-kasir');
   const btnA = document.getElementById('tab-btn-audit');
+  const btnF = document.getElementById('tab-btn-forms');
   const viewK = document.getElementById('rekap-view-kasir');
   const viewA = document.getElementById('rekap-view-audit');
+  const viewF = document.getElementById('rekap-view-forms');
+
+  const inactiveCls = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition';
+  if (btnK) btnK.className = inactiveCls;
+  if (btnA) btnA.className = inactiveCls;
+  if (btnF) btnF.className = inactiveCls;
+  if (viewK) viewK.classList.add('hidden');
+  if (viewA) viewA.classList.add('hidden');
+  if (viewF) viewF.classList.add('hidden');
 
   if (view === 'kasir') {
     btnK.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 transition';
-    btnA.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition';
     viewK.classList.remove('hidden');
-    viewA.classList.add('hidden');
-  } else {
+  } else if (view === 'audit') {
     btnA.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-teal-100 text-teal-800 border border-teal-300 transition';
-    btnK.className = 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition';
     viewA.classList.remove('hidden');
-    viewK.classList.add('hidden');
+  } else if (view === 'forms') {
+    btnF.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white border border-slate-900 transition';
+    viewF.classList.remove('hidden');
   }
   lucide.createIcons();
+}
+
+function renderFormsTable() {
+  const tbody = document.getElementById('rekap-tbody-forms');
+  const empty = document.getElementById('rekap-empty-forms');
+  if (!tbody || !empty) return;
+  tbody.innerHTML = '';
+
+  if (portalState.submittedForms.length === 0) {
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  portalState.submittedForms.forEach(item => {
+    const statusMap = {
+      COMPLETED: '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">Selesai</span>',
+      REVISION_REQUIRED: '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-semibold">Perlu Koreksi</span>',
+      WAITING_APPROVAL: '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Menunggu Approval</span>'
+    };
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+    tr.innerHTML = `
+      <td class="py-2.5 px-3">
+        <div class="font-bold font-mono text-slate-900">${item.doc_number}</div>
+        <div class="text-[10px] text-slate-400">${item.form_date}</div>
+      </td>
+      <td class="py-2.5 px-3 font-semibold text-slate-800">${item.form_title}</td>
+      <td class="py-2.5 px-3">
+        <div class="font-medium text-slate-700">${item.outlet_code}</div>
+        <div class="text-[10px] text-slate-400">${item.division}</div>
+      </td>
+      <td class="py-2.5 px-3 text-slate-700">${item.creator_name}</td>
+      <td class="py-2.5 px-3 text-slate-600">${item.current_step_label}</td>
+      <td class="py-2.5 px-3">${statusMap[item.status] || item.status}</td>
+      <td class="py-2.5 px-3 text-right">
+        <a href="forms.html" class="text-xs font-semibold text-slate-800 hover:underline">Buka</a>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
 }
 
 function renderKasirTable() {

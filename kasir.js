@@ -61,16 +61,46 @@ function getYesterdayString() {
   return getLocalDateString(yesterday);
 }
 
+// Ensure theme manager functions on window if not already defined in head
+window.AVAILABLE_THEMES = window.AVAILABLE_THEMES || ['compact', 'linear-dark', 'split'];
+if (typeof window.switchTheme !== 'function') {
+  window.switchTheme = function(themeName) {
+    if (typeof window.applyTheme === 'function') window.applyTheme(themeName, true);
+  };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initClock();
   initDatesAndId();
-  initOutletDropdown();
+  switchActiveRole('kasir', false);
+  if (typeof window.initTheme === 'function') window.initTheme();
   renderPaymentTable();
   renderVoucherTable();
   renderBapTable();
   loadSavedDraft();
   updateSampleFilenamePreview();
   lucide.createIcons();
+
+  // Async load fresh authorizations from Supabase
+  if (typeof window.fetchAllUsersAndOutletAuthorizations === 'function') {
+    window.fetchAllUsersAndOutletAuthorizations().then(res => {
+      if (res && res.accesses && res.accesses.length > 0) {
+        activeAuthorizations = res.accesses.map(acc => {
+          const profile = res.users.find(u => u.email === acc.user_email);
+          return {
+            user_email: acc.user_email,
+            full_name: profile?.full_name || acc.user_email.split('@')[0],
+            role: profile?.role || (acc.user_email.includes('spv') ? 'spv' : 'kasir'),
+            outlet_code: acc.outlet_code,
+            assigned_as: acc.assigned_as,
+            notes: acc.notes || '',
+            valid_until: acc.valid_until
+          };
+        });
+        updateOutletDropdownForRole();
+      }
+    }).catch(e => console.warn("Background auth sync notice:", e));
+  }
 });
 
 function initClock() {
@@ -319,31 +349,428 @@ function loadReportDataForRevision(report) {
   recalculateAll();
 }
 
-function initOutletDropdown() {
+function recalculateAll() {
+  recalculateTotals();
+  updateAllPaymentDiffDisplays();
+}
+
+// =========================================================================
+// RBAC & MULTI-OUTLET AUTHORIZATION (KASIR, SPV, AREA MANAGER)
+// Roles:
+//  - Kasir : Input data closing & settlement
+//  - SPV   : Input data, edit/koreksi, approval closing & BAP
+//  - AM    : Input data, edit, approve, & otorisasi user ke outlet tertentu (BKO/Perbantuan)
+// =========================================================================
+
+const DEMO_USERS = {
+  kasir: {
+    email: 'kasir.dpms@rmb.com',
+    name: 'Budi Santoso',
+    role: 'kasir',
+    roleLabel: 'ROLE: KASIR',
+    roleBadgeClass: 'bg-emerald-500 text-slate-950',
+    roleIconClass: 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30',
+    desc: 'Hak Akses: Input Data Closing & Upload Foto Settlement EDC. Hanya dapat mengisi outlet yang ditugaskan.',
+    defaultOutlet: 'DPMS',
+    pin: ''
+  },
+  spv: {
+    email: 'spv.hendra@rmb.com',
+    name: 'Hendra Wijaya',
+    role: 'spv',
+    roleLabel: 'ROLE: SUPERVISOR (SPV)',
+    roleBadgeClass: 'bg-blue-500 text-white',
+    roleIconClass: 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
+    desc: 'Hak Akses: Input Data, Edit/Koreksi Laporan, & Approval Otorisasi Closing / BAP Selisih.',
+    defaultOutlet: 'DPMS',
+    pin: '1234'
+  },
+  am: {
+    email: 'am.bambang@rmb.com',
+    name: 'Bambang Sulistyo',
+    role: 'am',
+    roleLabel: 'ROLE: AREA MANAGER (AM)',
+    roleBadgeClass: 'bg-amber-400 text-slate-950',
+    roleIconClass: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+    desc: 'Hak Akses Penuh: Input Data, Edit, Approve, & Berikan Otorisasi User ke Outlet Tertentu (Termasuk Tim BKO / Perbantuan).',
+    defaultOutlet: 'ALL',
+    pin: '9999'
+  }
+};
+
+let currentUserRole = 'kasir';
+let currentUserProfile = DEMO_USERS.kasir;
+
+let activeAuthorizations = [
+  {
+    user_email: 'kasir.dpms@rmb.com',
+    full_name: 'Budi Santoso',
+    role: 'kasir',
+    outlet_code: 'DPMS',
+    assigned_as: 'permanent',
+    notes: 'Penugasan Utama Kasir DPMS',
+    valid_until: null
+  },
+  {
+    user_email: 'spv.hendra@rmb.com',
+    full_name: 'Hendra Wijaya',
+    role: 'spv',
+    outlet_code: 'DPMS',
+    assigned_as: 'permanent',
+    notes: 'Supervisor Tetap DPMS',
+    valid_until: null
+  },
+  {
+    user_email: 'spv.hendra@rmb.com',
+    full_name: 'Hendra Wijaya',
+    role: 'spv',
+    outlet_code: 'PMB',
+    assigned_as: 'perbantuan',
+    notes: 'BKO Backup SPV Closing Audit',
+    valid_until: '2026-12-05'
+  },
+  {
+    user_email: 'am.bambang@rmb.com',
+    full_name: 'Bambang Sulistyo',
+    role: 'am',
+    outlet_code: 'ALL',
+    assigned_as: 'permanent',
+    notes: 'Area Manager Multi-Outlet',
+    valid_until: null
+  }
+];
+
+function switchActiveRole(role, notify = true) {
+  if (!DEMO_USERS[role]) return;
+  currentUserRole = role;
+  currentUserProfile = DEMO_USERS[role];
+
+  // 1. Update UI Role Switcher Buttons
+  const btnKasir = document.getElementById('btn-role-kasir');
+  const btnSpv = document.getElementById('btn-role-spv');
+  const btnAm = document.getElementById('btn-role-am');
+
+  [btnKasir, btnSpv, btnAm].forEach(b => {
+    if (b) {
+      b.className = 'cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white transition';
+    }
+  });
+
+  if (role === 'kasir' && btnKasir) {
+    btnKasir.className = 'cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 transition shadow-2xs';
+  } else if (role === 'spv' && btnSpv) {
+    btnSpv.className = 'cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-500 text-white transition shadow-2xs';
+  } else if (role === 'am' && btnAm) {
+    btnAm.className = 'cursor-pointer select-none px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 transition shadow-2xs';
+  }
+
+  // 2. Update Role Header Info
+  const nameEl = document.getElementById('current-user-name');
+  if (nameEl) nameEl.textContent = currentUserProfile.name;
+
+  const badgeEl = document.getElementById('current-user-role-badge');
+  if (badgeEl) {
+    badgeEl.textContent = currentUserProfile.roleLabel;
+    badgeEl.className = `px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${currentUserProfile.roleBadgeClass}`;
+  }
+
+  const descEl = document.getElementById('current-user-role-desc');
+  if (descEl) descEl.textContent = currentUserProfile.desc;
+
+  const iconEl = document.getElementById('role-badge-icon');
+  if (iconEl) iconEl.className = `w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${currentUserProfile.roleIconClass}`;
+
+  // 3. Toggle AM Manager Button
+  const btnAmModal = document.getElementById('btn-am-outlet-manager');
+  if (btnAmModal) {
+    if (role === 'am') {
+      btnAmModal.classList.remove('hidden');
+    } else {
+      btnAmModal.classList.add('hidden');
+    }
+  }
+
+  // 4. Set default form identity
+  const kasirInput = document.getElementById('kasir-nama');
+  const spvInput = document.getElementById('kasir-spv');
+  const pinInput = document.getElementById('spv-pin');
+
+  if (role === 'kasir') {
+    if (kasirInput) kasirInput.value = 'Budi Santoso';
+    if (spvInput) spvInput.value = 'Hendra Wijaya (SPV)';
+    if (pinInput) pinInput.value = ''; // Kasir needs SPV to physically verify & enter PIN
+  } else if (role === 'spv') {
+    if (kasirInput && !kasirInput.value) kasirInput.value = 'Budi Santoso';
+    if (spvInput) spvInput.value = 'Hendra Wijaya';
+    if (pinInput) pinInput.value = '1234';
+  } else if (role === 'am') {
+    if (kasirInput && !kasirInput.value) kasirInput.value = 'Budi Santoso';
+    if (spvInput) spvInput.value = 'Bambang Sulistyo (AM)';
+    if (pinInput) pinInput.value = '9999';
+  }
+
+  // 5. Filter Outlet Dropdown
+  updateOutletDropdownForRole();
+
+  if (notify) {
+    showToast(`Beralih ke ${currentUserProfile.roleLabel}: ${currentUserProfile.name}`, 'info');
+  }
+
+  if (window.lucide) lucide.createIcons();
+}
+
+function updateOutletDropdownForRole() {
   const select = document.getElementById('kasir-outlet-select');
   if (!select) return;
 
-  select.innerHTML = '';
-  const outletsList = (typeof MASTER_OUTLETS !== 'undefined' && MASTER_OUTLETS && MASTER_OUTLETS.length > 0)
+  const allOutlets = (typeof MASTER_OUTLETS !== 'undefined' && MASTER_OUTLETS && MASTER_OUTLETS.length > 0)
     ? MASTER_OUTLETS
     : (window.MASTER_OUTLETS && window.MASTER_OUTLETS.length > 0)
     ? window.MASTER_OUTLETS
-    : [
-      { kode: 'DPMS', branch: 'DP Mall Semarang', label: 'DPMS_DP Mall Semarang' }
-    ];
+    : [{ kode: 'DPMS', branch: 'DP Mall Semarang', label: 'DPMS_DP Mall Semarang' }];
 
-  outletsList.forEach(item => {
-    const opt = document.createElement('option');
-    opt.value = item.label; // Format: [Inisial]_[Nama Outlet]
-    opt.textContent = item.label;
-    if (item.kode === 'DPMS') {
-      opt.selected = true;
+  select.innerHTML = '';
+
+  let allowedItems = [];
+
+  if (currentUserRole === 'am') {
+    // AM has access to ALL outlets
+    allowedItems = allOutlets.map(o => ({
+      ...o,
+      tag: ''
+    }));
+  } else {
+    // Kasir or SPV: lookup authorized outlets in activeAuthorizations
+    const userAccesses = activeAuthorizations.filter(a => a.user_email === currentUserProfile.email);
+    
+    if (userAccesses.length === 0) {
+      // Fallback to defaultOutlet
+      const matched = allOutlets.find(o => o.kode === currentUserProfile.defaultOutlet);
+      if (matched) allowedItems.push({ ...matched, tag: ' (Tetap)' });
+    } else {
+      userAccesses.forEach(acc => {
+        const matched = allOutlets.find(o => o.kode === acc.outlet_code);
+        if (matched) {
+          const isPerbantuan = acc.assigned_as === 'perbantuan';
+          const tag = isPerbantuan ? ' [BKO / Perbantuan]' : ' (Tetap)';
+          allowedItems.push({
+            ...matched,
+            tag: tag,
+            isPerbantuan: isPerbantuan
+          });
+        }
+      });
     }
+  }
+
+  if (allowedItems.length === 0) {
+    allowedItems = [{ ...allOutlets[0], tag: '' }];
+  }
+
+  allowedItems.forEach((item, idx) => {
+    const opt = document.createElement('option');
+    opt.value = item.label; // Standard [Inisial]_[Nama Outlet]
+    opt.textContent = `${item.label}${item.tag || ''}`;
+    if (idx === 0) opt.selected = true;
     select.appendChild(opt);
   });
 
   onOutletSelectChange(select.value);
 }
+
+function initOutletDropdown() {
+  updateOutletDropdownForRole();
+}
+
+// -------------------------------------------------------------------------
+// AREA MANAGER OUTLET MANAGER MODAL
+// -------------------------------------------------------------------------
+function openAmOutletManagerModal() {
+  const modal = document.getElementById('modal-am-manager');
+  if (!modal) return;
+
+  // Populate outlet dropdown in AM form
+  const outletSelect = document.getElementById('am-form-outlet-code');
+  if (outletSelect) {
+    outletSelect.innerHTML = '';
+    const allOutlets = (typeof MASTER_OUTLETS !== 'undefined' && MASTER_OUTLETS)
+      ? MASTER_OUTLETS
+      : (window.MASTER_OUTLETS || [{ kode: 'DPMS', branch: 'DP Mall Semarang', label: 'DPMS_DP Mall Semarang' }]);
+    
+    allOutlets.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.kode;
+      opt.textContent = `${o.kode} - ${o.branch}`;
+      outletSelect.appendChild(opt);
+    });
+  }
+
+  // Set default valid_until to +7 days
+  const validUntilInput = document.getElementById('am-form-valid-until');
+  if (validUntilInput && !validUntilInput.value) {
+    const nextWeek = new Date();
+    nextWeek.setDate(nextWeek.getDate() + 7);
+    validUntilInput.value = nextWeek.toISOString().split('T')[0];
+  }
+
+  modal.classList.remove('hidden');
+  renderAmAccessTable();
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeAmOutletManagerModal() {
+  const modal = document.getElementById('modal-am-manager');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function renderAmAccessTable() {
+  const tbody = document.getElementById('am-access-table-body');
+  if (!tbody) return;
+
+  // Attempt fetch from Supabase Cloud if available
+  if (typeof window.fetchAllUsersAndOutletAuthorizations === 'function') {
+    try {
+      const res = await window.fetchAllUsersAndOutletAuthorizations();
+      if (res && res.accesses && res.accesses.length > 0) {
+        const cloudMerged = res.accesses.map(acc => {
+          const profile = res.users.find(u => u.email === acc.user_email);
+          return {
+            user_email: acc.user_email,
+            full_name: profile?.full_name || acc.user_email.split('@')[0],
+            role: profile?.role || (acc.user_email.includes('spv') ? 'spv' : 'kasir'),
+            outlet_code: acc.outlet_code,
+            assigned_as: acc.assigned_as,
+            notes: acc.notes || '',
+            valid_until: acc.valid_until
+          };
+        });
+        activeAuthorizations = cloudMerged;
+      }
+    } catch (e) {
+      console.warn("Supabase auth list fetch warning, using local state:", e);
+    }
+  }
+
+  if (activeAuthorizations.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Belum ada otorisasi tambahan.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = activeAuthorizations.map((item) => {
+    const isPerbantuan = item.assigned_as === 'perbantuan';
+    const statusBadge = isPerbantuan
+      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BKO / Perbantuan</span>`
+      : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Permanen</span>`;
+
+    const roleBadge = item.role === 'am'
+      ? `<span class="font-bold text-amber-600">AM</span>`
+      : item.role === 'spv'
+      ? `<span class="font-bold text-blue-600">SPV</span>`
+      : `<span class="font-bold text-emerald-600">Kasir</span>`;
+
+    const validText = item.valid_until ? item.valid_until : '<span class="text-slate-400">Selamanya</span>';
+
+    const actionBtn = (item.role === 'am' && item.assigned_as === 'permanent')
+      ? '<span class="text-[11px] text-slate-400 italic">Utama</span>'
+      : `<button type="button" onclick="handleRevokeAccess('${item.user_email}', '${item.outlet_code}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-semibold border border-rose-200 transition">Cabut</button>`;
+
+    return `
+      <tr class="hover:bg-slate-50/80 transition">
+        <td class="py-2.5 px-3">
+          <div class="font-bold text-slate-900">${item.full_name || item.user_email}</div>
+          <div class="text-[11px] text-slate-400 font-mono">${item.user_email}</div>
+        </td>
+        <td class="py-2.5 px-3">${roleBadge}</td>
+        <td class="py-2.5 px-3 font-mono font-bold text-slate-800">${item.outlet_code}</td>
+        <td class="py-2.5 px-3">${statusBadge}</td>
+        <td class="py-2.5 px-3 text-slate-600">${validText}</td>
+        <td class="py-2.5 px-3 text-slate-500 text-[11px] max-w-[140px] truncate" title="${item.notes || '-'}">${item.notes || '-'}</td>
+        <td class="py-2.5 px-3 text-right">${actionBtn}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function submitAmGrantAuthorization() {
+  const userEmail = document.getElementById('am-form-user-email')?.value;
+  const outletCode = document.getElementById('am-form-outlet-code')?.value;
+  const assignedAs = document.getElementById('am-form-assigned-as')?.value;
+  const validUntil = document.getElementById('am-form-valid-until')?.value || null;
+  const notes = document.getElementById('am-form-notes')?.value || '';
+
+  if (!userEmail || !outletCode) {
+    showToast('Harap pilih Petugas dan Outlet Target', 'error');
+    return;
+  }
+
+  // Update in local memory
+  const existingIdx = activeAuthorizations.findIndex(a => a.user_email === userEmail && a.outlet_code === outletCode);
+  const newEntry = {
+    user_email: userEmail,
+    full_name: userEmail.includes('hendra') ? 'Hendra Wijaya' : (userEmail.includes('budi') ? 'Budi Santoso' : (userEmail.includes('siti') ? 'Siti Rahma' : userEmail.split('@')[0])),
+    role: userEmail.includes('spv') ? 'spv' : (userEmail.includes('am') ? 'am' : 'kasir'),
+    outlet_code: outletCode,
+    assigned_as: assignedAs,
+    notes: notes,
+    valid_until: validUntil
+  };
+
+  if (existingIdx >= 0) {
+    activeAuthorizations[existingIdx] = newEntry;
+  } else {
+    activeAuthorizations.unshift(newEntry);
+  }
+
+  // Sync to Supabase Cloud
+  if (typeof window.grantUserOutletAuthorization === 'function') {
+    try {
+      await window.grantUserOutletAuthorization({
+        userEmail: userEmail,
+        outletCode: outletCode,
+        assignedAs: assignedAs,
+        validUntil: validUntil,
+        notes: notes,
+        grantedBy: 'Bambang Sulistyo (AM)'
+      });
+    } catch (e) {
+      console.warn("Supabase grant error:", e);
+    }
+  }
+
+  const assignedLabel = assignedAs === 'perbantuan' ? 'Perbantuan (BKO)' : 'Permanen';
+  showToast(`Akses ${outletCode} (${assignedLabel}) berhasil diberikan ke ${userEmail}`, 'success');
+
+  renderAmAccessTable();
+  updateOutletDropdownForRole();
+}
+
+async function handleRevokeAccess(userEmail, outletCode) {
+  const confirmed = confirm(`Cabut hak akses outlet ${outletCode} untuk ${userEmail}?`);
+  if (!confirmed) return;
+
+  activeAuthorizations = activeAuthorizations.filter(a => !(a.user_email === userEmail && a.outlet_code === outletCode));
+
+  if (typeof window.revokeUserOutletAuthorization === 'function') {
+    try {
+      await window.revokeUserOutletAuthorization(userEmail, outletCode);
+    } catch (e) {
+      console.warn("Supabase revoke error:", e);
+    }
+  }
+
+  showToast(`Akses outlet ${outletCode} untuk ${userEmail} telah dicabut`, 'info');
+  renderAmAccessTable();
+  updateOutletDropdownForRole();
+}
+
+// Global window assignments for onclick bindings
+window.switchActiveRole = switchActiveRole;
+window.updateOutletDropdownForRole = updateOutletDropdownForRole;
+window.openAmOutletManagerModal = openAmOutletManagerModal;
+window.closeAmOutletManagerModal = closeAmOutletManagerModal;
+window.renderAmAccessTable = renderAmAccessTable;
+window.submitAmGrantAuthorization = submitAmGrantAuthorization;
+window.handleRevokeAccess = handleRevokeAccess;
 
 function onOutletSelectChange(fullLabel) {
   if (!fullLabel) return;
@@ -371,11 +798,47 @@ function formatRp(val) {
   return 'Rp ' + num.toLocaleString('id-ID');
 }
 
+function formatAccountingRp(val) {
+  const num = Math.round(Number(val) || 0);
+  const isLedger = document.body && document.body.classList.contains('theme-classic-ledger');
+  if (isLedger && num < 0) {
+    return `(Rp ${Math.abs(num).toLocaleString('id-ID')})`;
+  }
+  return formatRp(val);
+}
+window.formatAccountingRp = formatAccountingRp;
+
 function parseRp(str) {
   if (typeof str === 'number') return str;
   if (!str) return 0;
-  // In Indonesian currency, '.' is thousand separator and ',' is decimal
-  const clean = String(str).replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
+  let s = String(str).trim();
+
+  // Handle English thousand separators (e.g., "1,547,000") vs Indonesian decimals (e.g., "1500,50")
+  if (s.includes(',') && !s.includes('.')) {
+    if (/,\d{3}(?:,|$)/.test(s) || /^\d{1,3}(?:,\d{3})+$/.test(s)) {
+      s = s.replace(/,/g, '');
+    } else if (/,\d{1,2}$/.test(s)) {
+      s = s.replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (s.includes('.') && s.includes(',')) {
+    const lastDot = s.lastIndexOf('.');
+    const lastComma = s.lastIndexOf(',');
+    if (lastDot < lastComma) {
+      // Indonesian format: 1.547.000,00 -> dot is thousand, comma is decimal
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      // English format: 1,547,000.00 -> comma is thousand, dot is decimal
+      s = s.replace(/,/g, '');
+    }
+  } else if (s.includes('.')) {
+    if (/\.\d{3}(?:\.|$)/.test(s) || /^\d{1,3}(?:\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, '');
+    }
+  }
+
+  const clean = s.replace(/[^\d.-]/g, '');
   return parseFloat(clean) || 0;
 }
 
@@ -796,6 +1259,28 @@ function calculateBapAdjustments() {
           keterangan: `BAP #${idx + 1}: ${swipeDiff >= 0 ? 'Overcharge (Lebih Input EDC)' : 'Undercharge (Kurang Input EDC)'} Rp ${formatThousand(Math.abs(swipeDiff))} (POS: Rp ${formatThousand(terinput)}, Fisik: Rp ${formatThousand(seharusnya)})`
         });
       }
+    } else if (bap.kategori === 'lain_lain') {
+      // Split Bill / Void / Diskon Terlewat / Transaksi Khusus
+      if (bap.multiPayments && Array.isArray(bap.multiPayments)) {
+        bap.multiPayments.forEach(mp => {
+          const pmId = mp.method;
+          const nom = parseNominal(mp.nominal);
+          const adjType = mp.tipeAdj || 'none';
+
+          if (pmId && nom > 0 && adjType !== 'none') {
+            const adj = (adjType === 'defisit') ? nom : -nom;
+            adjustments[pmId] = (adjustments[pmId] || 0) + adj;
+            details.push({
+              bapIndex: idx,
+              kategori: 'lain_lain',
+              pmId: pmId,
+              type: adj >= 0 ? 'plus' : 'minus',
+              amount: adj,
+              keterangan: `BAP #${idx + 1} (${bap.noBill || 'Lain-lain'}): ${adj >= 0 ? '+' : ''}Rp ${formatThousand(adj)} (${adjType === 'defisit' ? 'Tutup Defisit Fisik' : 'Koreksi Surplus Fisik'})`
+            });
+          }
+        });
+      }
     }
   });
 
@@ -872,24 +1357,24 @@ function renderBapReconciliationMatrix() {
       </td>
       <td class="py-2.5 px-3 text-right font-mono text-slate-700">${formatRp(pos)}</td>
       <td class="py-2.5 px-3 text-right font-mono text-slate-900 font-semibold">${formatRp(act)}</td>
-      <td class="py-2.5 px-3 text-right font-mono font-bold ${rawDiff < 0 ? 'text-rose-600' : (rawDiff > 0 ? 'text-emerald-600' : 'text-slate-500')}">
-        ${formatRp(rawDiff)}
+      <td class="py-2.5 px-3 text-right font-mono font-bold ${rawDiff < 0 ? 'diff-negative text-rose-600' : (rawDiff > 0 ? 'diff-positive text-emerald-600' : 'text-slate-500')}">
+        ${formatAccountingRp(rawDiff)}
       </td>
       <td class="py-2.5 px-3 text-right font-mono font-bold ${adj > 0 ? 'text-blue-600' : (adj < 0 ? 'text-amber-700' : 'text-slate-400')}">
         ${adj !== 0 ? (adj > 0 ? '+' : '') + formatRp(adj) : 'Rp 0'}
       </td>
       <td class="py-2.5 px-3 text-center">
         ${Math.abs(netDiff) < 1 ? `
-          <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold badge-balance bg-emerald-100 text-emerald-800 border border-emerald-300">
             <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i>
             <span>Balance (0)</span>
           </span>
         ` : (netDiff < 0 ? `
-          <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
-            <span>Sisa: ${formatRp(netDiff)}</span>
+          <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold badge-short bg-rose-100 text-rose-800 border border-rose-300">
+            <span>Sisa: ${formatAccountingRp(netDiff)}</span>
           </span>
         ` : `
-          <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+          <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold badge-over bg-amber-100 text-amber-800 border border-amber-300">
             <span>Sisa: +${formatRp(netDiff)}</span>
           </span>
         `)}
@@ -1215,21 +1700,23 @@ function renderPaymentBalanceStatusBadge(pmId) {
 
   if (Math.abs(netDiff) < 1) {
     return `
-      <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
+      <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs badge-balance">
         <i data-lucide="check" class="w-3 h-3 text-emerald-600 mr-0.5"></i>
         <span>Balance (0)</span>
       </span>
     `;
   } else if (netDiff < 0) {
+    const isLedger = document.body && document.body.classList.contains('theme-classic-ledger');
+    const labelKurang = isLedger ? `(Rp ${formatThousand(Math.abs(netDiff))})` : `Kurang ${formatRp(Math.abs(netDiff))}`;
     return `
-      <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs" title="Defisit Fisik: Kurang Rp ${formatThousand(Math.abs(netDiff))}">
+      <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs badge-short" title="Defisit Fisik: Kurang Rp ${formatThousand(Math.abs(netDiff))}">
         <i data-lucide="alert-circle" class="w-3 h-3 text-rose-600 mr-0.5"></i>
-        <span>Kurang ${formatRp(Math.abs(netDiff))}</span>
+        <span>${labelKurang}</span>
       </span>
     `;
   } else {
     return `
-      <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs" title="Surplus Fisik: Lebih Rp ${formatThousand(netDiff)}">
+      <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs badge-over" title="Surplus Fisik: Lebih Rp ${formatThousand(netDiff)}">
         <i data-lucide="alert-triangle" class="w-3 h-3 text-amber-600 mr-0.5"></i>
         <span>Lebih ${formatRp(netDiff)}</span>
       </span>
@@ -1244,21 +1731,24 @@ function renderPaymentDiffContent(pmId) {
   const bapAdj = bapData.adjustments[pmId] || 0;
   const netDiff = Math.round(rawDiff + bapAdj);
 
+  const displayRaw = formatAccountingRp(rawDiff);
+  const displayNet = formatAccountingRp(netDiff);
+
   if (bapAdj !== 0) {
     return `
       <div class="flex flex-col items-end space-y-1">
-        <span class="font-bold ${rawDiff < 0 ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 inline-block' : (rawDiff > 0 ? 'text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block' : 'text-slate-500')}">${formatRp(rawDiff)}</span>
+        <span class="font-bold ${rawDiff < 0 ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 inline-block diff-negative' : (rawDiff > 0 ? 'text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block diff-positive' : 'text-slate-500')}">${displayRaw}</span>
         <span class="text-[9.5px] font-bold px-1.5 py-0.2 rounded ${bapAdj > 0 ? 'bg-blue-50 text-blue-800 border border-blue-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}" title="Penyesuaian dari BAP">
           BAP: ${bapAdj > 0 ? '+' : ''}${formatRp(bapAdj)}
         </span>
-        <span class="text-[9.5px] font-bold px-1.5 py-0.2 rounded ${Math.abs(netDiff) < 1 ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : (netDiff < 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')}">
-          ${Math.abs(netDiff) < 1 ? '✓ Balance (0)' : 'Sisa: ' + formatRp(netDiff)}
+        <span class="text-[9.5px] font-bold px-1.5 py-0.2 rounded ${Math.abs(netDiff) < 1 ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 badge-balance' : (netDiff < 0 ? 'bg-rose-100 text-rose-800 badge-short' : 'bg-amber-100 text-amber-800 badge-over')}">
+          ${Math.abs(netDiff) < 1 ? '✓ Balance (0)' : 'Sisa: ' + displayNet}
         </span>
       </div>
     `;
   } else {
     return `
-      <span id="diff-${pmId}" class="font-bold ${rawDiff < 0 ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 inline-block' : (rawDiff > 0 ? 'text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block' : 'text-slate-500 font-medium')}">${formatRp(rawDiff)}</span>
+      <span id="diff-${pmId}" class="font-bold ${rawDiff < 0 ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 inline-block diff-negative' : (rawDiff > 0 ? 'text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block diff-positive' : 'text-slate-500 font-medium')}">${displayRaw}</span>
     `;
   }
 }
@@ -1374,11 +1864,60 @@ function updateAllPaymentDiffDisplays() {
   lucide.createIcons();
 }
 
+function handleTableKeyNavigation(e, pmId, col, rowIdx) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (col === 'pos') {
+      const actInput = document.getElementById(`act-${pmId}`);
+      if (actInput) {
+        actInput.focus();
+        actInput.select();
+      }
+    } else if (col === 'actual') {
+      const nextIdx = rowIdx + 1;
+      if (nextIdx < PAYMENT_METHODS.length) {
+        const nextPm = PAYMENT_METHODS[nextIdx];
+        const nextPos = document.getElementById(`pos-${nextPm.id}`);
+        if (nextPos) {
+          nextPos.focus();
+          nextPos.select();
+        }
+      } else {
+        const noteInput = document.getElementById(`note-${pmId}`);
+        if (noteInput) noteInput.focus();
+      }
+    }
+  } else if (e.key === 'ArrowDown') {
+    const nextIdx = rowIdx + 1;
+    if (nextIdx < PAYMENT_METHODS.length) {
+      e.preventDefault();
+      const nextPm = PAYMENT_METHODS[nextIdx];
+      const target = document.getElementById(`${col === 'pos' ? 'pos' : 'act'}-${nextPm.id}`);
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }
+  } else if (e.key === 'ArrowUp') {
+    const prevIdx = rowIdx - 1;
+    if (prevIdx >= 0) {
+      e.preventDefault();
+      const prevPm = PAYMENT_METHODS[prevIdx];
+      const target = document.getElementById(`${col === 'pos' ? 'pos' : 'act'}-${prevPm.id}`);
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }
+  }
+}
+window.handleTableKeyNavigation = handleTableKeyNavigation;
+
 function renderPaymentTable() {
   const tbody = document.getElementById('payment-table-body');
   tbody.innerHTML = '';
 
-  PAYMENT_METHODS.forEach(pm => {
+  PAYMENT_METHODS.forEach((pm, idx) => {
     const data = kasirState.payments[pm.id] || { pos: '', actual: '', diff: 0, notes: '' };
     const photoData = kasirState.photos[pm.id];
     const hasPhoto = !!photoData;
@@ -1410,16 +1949,18 @@ function renderPaymentTable() {
       <td class="py-3 px-3.5">
         <div class="relative rounded-lg shadow-2xs group">
           <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-xs text-slate-400 font-mono font-medium select-none">Rp</span>
-          <input type="text" inputmode="numeric" id="pos-${pm.id}" value="${data.pos ? formatThousand(data.pos) : ''}" placeholder="0" 
+          <input type="text" inputmode="numeric" id="pos-${pm.id}" tabindex="${10 + (idx * 3)}" value="${data.pos ? formatThousand(data.pos) : ''}" placeholder="0" 
             oninput="handlePaymentInput('${pm.id}', 'pos', this)"
+            onkeydown="handleTableKeyNavigation(event, '${pm.id}', 'pos', ${idx})"
             class="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-300 hover:border-slate-400 rounded-lg text-xs font-mono text-right font-medium text-slate-800 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition shadow-2xs">
         </div>
       </td>
       <td class="py-3 px-3.5">
         <div class="relative rounded-lg shadow-2xs group">
           <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-xs text-slate-400 font-mono font-medium select-none">Rp</span>
-          <input type="text" inputmode="numeric" id="act-${pm.id}" value="${data.actual ? formatThousand(data.actual) : ''}" placeholder="0" 
+          <input type="text" inputmode="numeric" id="act-${pm.id}" tabindex="${10 + (idx * 3) + 1}" value="${data.actual ? formatThousand(data.actual) : ''}" placeholder="0" 
             oninput="handlePaymentInput('${pm.id}', 'actual', this)"
+            onkeydown="handleTableKeyNavigation(event, '${pm.id}', 'actual', ${idx})"
             class="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-300 hover:border-slate-400 rounded-lg text-xs font-mono text-right font-bold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition shadow-2xs">
         </div>
       </td>
@@ -1430,7 +1971,7 @@ function renderPaymentTable() {
         ${renderPaymentBalanceStatusBadge(pm.id)}
       </td>
       <td class="py-3 px-3.5">
-        <input type="text" id="note-${pm.id}" value="${data.notes || ''}" placeholder="Alasan jika ada selisih..." 
+        <input type="text" id="note-${pm.id}" tabindex="${10 + (idx * 3) + 2}" value="${data.notes || ''}" placeholder="Alasan jika ada selisih..." 
           oninput="onPaymentNotesChange('${pm.id}')"
           class="w-full px-2.5 py-1.5 bg-white border border-slate-300 hover:border-slate-400 rounded-lg text-xs text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition shadow-2xs">
       </td>
@@ -1575,13 +2116,13 @@ function recalculateTotals() {
   const diffEl = document.getElementById('total-diff-val');
   if (totalBapAdj !== 0) {
     diffEl.innerHTML = `
-      <div>${formatRp(totalDiff)}</div>
+      <div>${formatAccountingRp(totalDiff)}</div>
       <div class="text-[10px] ${totalNetDiff === 0 ? 'text-emerald-700 font-bold' : (totalNetDiff < 0 ? 'text-rose-600 font-bold' : 'text-amber-700 font-bold')}">
-        Setelah BAP: ${formatRp(totalNetDiff)} ${totalNetDiff === 0 ? '(✓ Balance)' : ''}
+        Setelah BAP: ${formatAccountingRp(totalNetDiff)} ${totalNetDiff === 0 ? '(✓ Balance)' : ''}
       </div>
     `;
   } else {
-    diffEl.textContent = formatRp(totalDiff);
+    diffEl.textContent = formatAccountingRp(totalDiff);
   }
 
   if (totalDiff < 0) {
@@ -1621,7 +2162,7 @@ function recalculateTotals() {
   if (kpiAct) kpiAct.textContent = formatRp(totalAct);
 
   const miniDiff = document.getElementById('kasir-total-selisih');
-  if (miniDiff) miniDiff.textContent = formatRp(totalDiff);
+  if (miniDiff) miniDiff.textContent = formatAccountingRp(totalDiff);
 
   const kpiCard = document.getElementById('selisih-kpi-card');
   const kpiBadge = document.getElementById('selisih-status-badge');
@@ -1651,7 +2192,7 @@ function recalculateTotals() {
   const bapKpiSub = document.getElementById('bap-adjusted-sub');
 
   if (bapKpiCard && bapKpiBadge && bapKpiVal) {
-    bapKpiVal.textContent = formatRp(totalNetDiff);
+    bapKpiVal.textContent = formatAccountingRp(totalNetDiff);
 
     if (kasirState.bapList.length === 0) {
       bapKpiBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-sans';
@@ -1734,10 +2275,15 @@ function downloadSettlementPhoto(pmId) {
 // Formula: (No. Akhir - No. Awal) + 1
 // =========================================================================
 function calculateVoucherFormula(noAwal, noAkhir) {
-  if (!noAwal || !noAkhir) return 0;
+  const awalStr = noAwal ? String(noAwal).trim() : '';
+  const akhirStr = noAkhir ? String(noAkhir).trim() : '';
 
-  const awalStr = String(noAwal).trim();
-  const akhirStr = String(noAkhir).trim();
+  // Single voucher cases: only one number provided or both identical
+  if (awalStr && !akhirStr) return 1;
+  if (!awalStr && akhirStr) return 1;
+  if (awalStr && akhirStr && awalStr.toUpperCase() === akhirStr.toUpperCase()) return 1;
+
+  if (!awalStr || !akhirStr) return 0;
 
   // Kasus 1: Angka murni (misal: "001" dan "020", atau "100" dan "115")
   if (/^\d+$/.test(awalStr) && /^\d+$/.test(akhirStr)) {
@@ -1753,6 +2299,13 @@ function calculateVoucherFormula(noAwal, noAkhir) {
   const matchAwal = awalStr.match(/\d+$/);
   const matchAkhir = akhirStr.match(/\d+$/);
   if (matchAwal && matchAkhir) {
+    // Validate that non-numeric prefixes match exactly (e.g. RMB- vs RMB-)
+    const prefixA = awalStr.slice(0, awalStr.length - matchAwal[0].length).toUpperCase();
+    const prefixB = akhirStr.slice(0, akhirStr.length - matchAkhir[0].length).toUpperCase();
+    if (prefixA !== prefixB) {
+      return 0; // Prefixes differ: invalid series range!
+    }
+
     const numA = parseInt(matchAwal[0], 10);
     const numB = parseInt(matchAkhir[0], 10);
     if (!isNaN(numA) && !isNaN(numB) && numB >= numA) {
@@ -2353,19 +2906,24 @@ function renderBapBody(bap, idx) {
 
           <div class="space-y-2" id="bap-multi-list-${idx}">
             ${multiPayments.map((mp, mpIdx) => `
-              <div class="flex items-center space-x-2">
-                <select onchange="updateBapMultiPayment(${idx}, ${mpIdx}, 'method', this.value)" class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50/80 p-2 rounded-lg border border-slate-200">
+                <select onchange="updateBapMultiPayment(${idx}, ${mpIdx}, 'method', this.value)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold">
                   <option value="">Pilih Payment Method ${mpIdx + 1}</option>
                   ${PAYMENT_METHODS.map(m => `<option value="${m.id}" ${mp.method === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}
                 </select>
-                <div class="relative w-44 rounded-lg shadow-2xs">
+                <div class="relative w-full sm:w-40 rounded-lg shadow-2xs">
                   <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-xs text-slate-400 font-mono font-medium select-none">Rp</span>
                   <input type="text" inputmode="numeric" value="${mp.nominal ? formatThousand(mp.nominal) : ''}" placeholder="0" 
                     oninput="handleBapMultiPaymentNominal(${idx}, ${mpIdx}, this)"
-                    class="w-full pl-8 pr-2.5 py-1.5 bg-slate-50/70 border border-slate-200 hover:border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 text-right focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition">
+                    class="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 text-right focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition">
                 </div>
+                <select onchange="updateBapMultiPayment(${idx}, ${mpIdx}, 'tipeAdj', this.value)" class="w-full sm:w-52 px-2 py-1.5 bg-white border border-amber-300 rounded-lg text-[11px] font-semibold text-slate-700" title="Pilih dampak rekonsiliasi ke tabel">
+                  <option value="none" ${(!mp.tipeAdj || mp.tipeAdj === 'none') ? 'selected' : ''}>Hanya Catatan (Tanpa Efek Math)</option>
+                  <option value="defisit" ${mp.tipeAdj === 'defisit' ? 'selected' : ''}>+ Tutup Defisit Fisik (Void/Belum Bayar)</option>
+                  <option value="surplus" ${mp.tipeAdj === 'surplus' ? 'selected' : ''}>- Koreksi Surplus Fisik (Kelebihan Masuk)</option>
+                </select>
                 ${multiPayments.length > 1 ? `
-                  <button type="button" onclick="removeBapMultiPayment(${idx}, ${mpIdx})" class="text-rose-500 hover:text-rose-700 p-1">
+                  <button type="button" onclick="removeBapMultiPayment(${idx}, ${mpIdx})" class="text-rose-500 hover:text-rose-700 p-1 shrink-0 self-end sm:self-auto" title="Hapus baris ini">
                     <i data-lucide="x" class="w-4 h-4"></i>
                   </button>
                 ` : ''}
@@ -2489,12 +3047,16 @@ function addBapMultiPayment(idx) {
 function removeBapMultiPayment(idx, mpIdx) {
   kasirState.bapList[idx].multiPayments.splice(mpIdx, 1);
   renderBapTable();
+  recalculateTotals();
+  updateAllPaymentDiffDisplays();
   saveKasirDraft(false);
 }
 
 function updateBapMultiPayment(idx, mpIdx, field, val) {
   if (kasirState.bapList[idx] && kasirState.bapList[idx].multiPayments[mpIdx]) {
     kasirState.bapList[idx].multiPayments[mpIdx][field] = val;
+    recalculateTotals();
+    updateAllPaymentDiffDisplays();
     saveKasirDraft(false);
   }
 }
@@ -2517,7 +3079,16 @@ function validateKasirForm() {
 
   if (!namaKasir) errors.push('Nama Kasir (Shift 1) wajib diisi.');
   if (!namaSpv) errors.push('Nama Supervisor Outlet wajib diisi.');
-  if (!spvPin || spvPin.length < 4) errors.push('PIN Otorisasi Supervisor (minimal 4 digit) wajib diisi.');
+  
+  if (currentUserRole === 'kasir') {
+    if (!spvPin || spvPin.length < 4) {
+      errors.push('Role Kasir: Memerlukan Otorisasi Supervisor. Harap panggil SPV Outlet untuk memverifikasi fisik & memasukkan PIN Otorisasi sebelum menyerahkan laporan.');
+    }
+  } else {
+    if (!spvPin || spvPin.length < 4) {
+      errors.push('PIN Otorisasi Supervisor (minimal 4 digit) wajib diisi.');
+    }
+  }
 
   PAYMENT_METHODS.forEach(pm => {
     const data = kasirState.payments[pm.id] || {};
@@ -2615,7 +3186,7 @@ function confirmSubmitImbalancedReport() {
   executeFinalSubmit(false, balanceStatus.imbalancedMethods);
 }
 
-function executeFinalSubmit(isBalanced, imbalancedMethods) {
+async function executeFinalSubmit(isBalanced, imbalancedMethods) {
   const formattedPhotos = {};
   Object.keys(kasirState.photos).forEach(pmId => {
     if (kasirState.photos[pmId]) {
@@ -2652,20 +3223,37 @@ function executeFinalSubmit(isBalanced, imbalancedMethods) {
     scannedPosReceipt: kasirState.scannedPosReceipt,
     isBalanced: isBalanced,
     imbalancedDetails: imbalancedMethods,
+    submittedByRole: currentUserRole,
+    submittedByEmail: currentUserProfile?.email || 'unknown',
     timestamp: new Date().toISOString()
   };
+
+  showToast('Menyinkronkan laporan ke Supabase Cloud...', 'info');
+
+  let cloudSynced = false;
+  if (typeof window.syncClosingReportToSupabase === 'function') {
+    try {
+      const syncRes = await window.syncClosingReportToSupabase(record);
+      cloudSynced = syncRes && syncRes.success;
+    } catch (e) {
+      console.warn("Supabase sync attempt error:", e);
+    }
+  }
+
+  record.cloudSynced = cloudSynced;
 
   const existing = JSON.parse(localStorage.getItem('submitted_kasir_reports') || '[]');
   existing.unshift(record);
   localStorage.setItem('submitted_kasir_reports', JSON.stringify(existing));
   localStorage.removeItem('draft_kasir_report');
 
-  showToast('Laporan Closing Kasir Berhasil Disubmit!', 'success');
+  showToast(cloudSynced ? 'Laporan Berhasil Disimpan ke Supabase Cloud!' : 'Laporan Disimpan di Perangkat Lokal.', 'success');
   
   setTimeout(() => {
     const statusNote = isBalanced ? '✓ Status: 100% BALANCE (TEREKONSILIASI PENUH)' : '⚠️ Status: DISUBMIT DENGAN SELISIH (TIDAK BALANCE)';
     const revNote = record.isRevision ? `\n📝 Tipe: REVISI LAPORAN (${record.revisionOriginalId ? 'Revisi dari ' + record.revisionOriginalId : 'Laporan Susulan'})` : '';
-    alert(`[SUKSES] Laporan Closing Kasir ${record.id} (${record.outletFullLabel}) telah diserahkan & terkunci.${revNote}\n\n${statusNote}\n\nSemua foto settlement EDC telah tersimpan dengan penamaan otomatis format: [nama EDC]_[ddmmyy]_[inisial outlet].`);
+    const cloudNote = cloudSynced ? '\n☁️ Sinkronisasi Cloud: BERHASIL (Supabase Database & Storage)' : '\n💾 Sinkronisasi Cloud: Tersimpan Lokal';
+    alert(`[SUKSES] Laporan Closing Kasir ${record.id} (${record.outletFullLabel}) telah diserahkan & terkunci.${revNote}\n\n${statusNote}${cloudNote}\n\nSemua foto settlement EDC telah tersimpan dengan penamaan otomatis format: [nama EDC]_[ddmmyy]_[inisial outlet].`);
     window.location.reload();
   }, 600);
 }

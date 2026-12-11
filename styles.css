@@ -140,3 +140,541 @@ input, select, textarea, button {
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
+
+/* ==========================================================================
+   THEME SWITCHER SEGMENTED CONTROL (HEADER)
+   ========================================================================== */
+#theme-segmented-control {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+#theme-segmented-control .theme-btn {
+  color: #64748b;
+  cursor: pointer;
+  background-color: transparent;
+  user-select: none;
+  border: 1px solid transparent;
+}
+
+#theme-segmented-control .theme-btn:hover {
+  color: #0f172a;
+}
+
+#theme-segmented-control .theme-btn.theme-btn-active {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  border-color: #cbd5e1 !important;
+  font-weight: 700 !important;
+}
+
+/* Linear Dark variant of the switcher */
+body.theme-linear-dark #theme-segmented-control {
+  background-color: #090d16 !important;
+  border-color: #1e293b !important;
+}
+
+body.theme-linear-dark #theme-segmented-control .theme-btn {
+  color: #94a3b8 !important;
+}
+
+body.theme-linear-dark #theme-segmented-control .theme-btn:hover {
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark #theme-segmented-control .theme-btn.theme-btn-active {
+  background-color: #1a253a !important;
+  color: #38bdf8 !important;
+  border-color: #273652 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* ==========================================================================
+   THEME ENGINE: 4 STYLES (Fintech Clean, Classic Ledger, Linear Dark, Split Reconciliation)
+   ========================================================================== */
+
+/* Dropdown Menu Styling */
+#theme-dropdown-wrapper {
+  position: relative;
+}
+#theme-dropdown-btn {
+  cursor: pointer;
+  user-select: none;
+}
+#theme-dropdown-menu {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+.theme-opt-item {
+  cursor: pointer;
+}
+
+/* -------------------------------------------------------------------------
+   1. FINTECH CLEAN (Modern, Elegan, Enterprise)
+   ------------------------------------------------------------------------- */
+body.theme-fintech-clean,
+body.theme-compact {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+body.theme-fintech-clean header,
+body.theme-compact header {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+body.theme-fintech-clean main,
+body.theme-compact main {
+  max-width: 1240px !important;
+  padding-top: 1.25rem !important;
+  padding-bottom: 3.5rem !important;
+}
+
+body.theme-fintech-clean .bg-white,
+body.theme-compact .bg-white {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.625rem !important; /* 10px */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  padding: 1.15rem !important;
+}
+
+body.theme-fintech-clean label,
+body.theme-compact label {
+  font-size: 11.5px !important;
+  text-transform: uppercase !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  color: #64748b !important;
+}
+
+body.theme-fintech-clean input,
+body.theme-fintech-clean select,
+body.theme-fintech-clean textarea,
+body.theme-compact input,
+body.theme-compact select,
+body.theme-compact textarea {
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-radius: 0.5rem !important;
+  font-size: 12px !important;
+  padding: 0.35rem 0.55rem !important;
+}
+
+body.theme-fintech-clean input:focus,
+body.theme-fintech-clean select:focus,
+body.theme-fintech-clean textarea:focus,
+body.theme-compact input:focus,
+body.theme-compact select:focus {
+  border-color: #1e3a8a !important; /* navy outline tipis */
+  box-shadow: 0 0 0 1px #1e3a8a !important;
+  outline: none !important;
+}
+
+body.theme-fintech-clean .payment-row td,
+body.theme-compact .payment-row td {
+  padding-top: 0.4rem !important;
+  padding-bottom: 0.4rem !important;
+  padding-left: 0.65rem !important;
+  padding-right: 0.65rem !important;
+}
+
+/* Soft Pill Badges */
+body.theme-fintech-clean .badge-balance,
+body.theme-compact .badge-balance {
+  background-color: #ecfdf5 !important;
+  color: #065f46 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+body.theme-fintech-clean .badge-short,
+body.theme-compact .badge-short {
+  background-color: #fef2f2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fecaca !important;
+}
+body.theme-fintech-clean .badge-over,
+body.theme-compact .badge-over {
+  background-color: #fffbeb !important;
+  color: #92400e !important;
+  border: 1px solid #fde68a !important;
+}
+
+/* -------------------------------------------------------------------------
+   2. CLASSIC LEDGER (Accounting / ERP / Kertas Kerja Auditor)
+   ------------------------------------------------------------------------- */
+body.theme-classic-ledger {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif !important;
+}
+
+body.theme-classic-ledger header {
+  background-color: #e2e8f0 !important;
+  border-bottom: 2px solid #94a3b8 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+body.theme-classic-ledger main {
+  max-width: 1280px !important;
+  padding-top: 1.25rem !important;
+  padding-bottom: 3.5rem !important;
+}
+
+body.theme-classic-ledger .bg-white {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.25rem !important;
+  box-shadow: none !important;
+}
+
+body.theme-classic-ledger table th {
+  background-color: #e2e8f0 !important;
+  color: #1e293b !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  font-size: 11px !important;
+  border-bottom: 2px solid #94a3b8 !important;
+  border-top: 1px solid #cbd5e1 !important;
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+body.theme-classic-ledger .payment-row {
+  border-bottom: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+}
+
+body.theme-classic-ledger .payment-row:hover {
+  background-color: #f8fafc !important;
+}
+
+body.theme-classic-ledger .payment-row td {
+  border-bottom: 1px solid #cbd5e1 !important;
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+
+/* Cell Inputs integrate flat, borderless, thin underline on active */
+body.theme-classic-ledger .payment-row input {
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px dashed #cbd5e1 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 3px 6px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+}
+
+body.theme-classic-ledger .payment-row input:focus {
+  background-color: #eff6ff !important;
+  border-bottom: 2px solid #0f172a !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+body.theme-classic-ledger .payment-row .relative.rounded-lg {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Double-Underline for Closing Total in Table Footer */
+body.theme-classic-ledger table tfoot tr {
+  background-color: #e2e8f0 !important;
+  border-top: 2px solid #0f172a !important;
+  border-bottom: 4px double #0f172a !important;
+}
+
+body.theme-classic-ledger table tfoot td {
+  background-color: #e2e8f0 !important;
+  border-top: 2px solid #0f172a !important;
+  border-bottom: 4px double #0f172a !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+
+body.theme-classic-ledger .diff-negative {
+  color: #dc2626 !important;
+  font-weight: 800 !important;
+}
+
+body.theme-classic-ledger #theme-dropdown-btn {
+  background-color: #ffffff !important;
+  border: 1px solid #94a3b8 !important;
+  color: #0f172a !important;
+  border-radius: 4px !important;
+}
+
+body.theme-classic-ledger #theme-dropdown-menu {
+  border: 1px solid #94a3b8 !important;
+  border-radius: 4px !important;
+}
+
+/* -------------------------------------------------------------------------
+   3. LINEAR DARK (WCAG AA High-Contrast Dark Mode)
+   ------------------------------------------------------------------------- */
+body.theme-linear-dark {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark header {
+  background-color: #0f172a !important;
+  border-bottom: 1px solid #1e293b !important;
+}
+
+body.theme-linear-dark .bg-white {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #f8fafc !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.theme-linear-dark .bg-slate-50,
+body.theme-linear-dark .bg-slate-100,
+body.theme-linear-dark .bg-slate-200,
+body.theme-linear-dark .bg-slate-200\/50,
+body.theme-linear-dark .bg-slate-200\/60,
+body.theme-linear-dark .bg-slate-200\/90,
+body.theme-linear-dark .bg-slate-100\/60 {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-linear-dark .text-slate-900,
+body.theme-linear-dark .text-slate-800,
+body.theme-linear-dark h1,
+body.theme-linear-dark h2,
+body.theme-linear-dark h3 {
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark label,
+body.theme-linear-dark .text-slate-500,
+body.theme-linear-dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+body.theme-linear-dark .text-slate-600,
+body.theme-linear-dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+body.theme-linear-dark input,
+body.theme-linear-dark select,
+body.theme-linear-dark textarea {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark input:focus,
+body.theme-linear-dark select:focus,
+body.theme-linear-dark textarea:focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 1px #38bdf8 !important;
+  outline: none !important;
+}
+
+body.theme-linear-dark input::placeholder,
+body.theme-linear-dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+body.theme-linear-dark .pointer-events-none {
+  color: #64748b !important;
+}
+
+body.theme-linear-dark .border-slate-100,
+body.theme-linear-dark .border-slate-200,
+body.theme-linear-dark .border-slate-200\/70,
+body.theme-linear-dark .border-slate-200\/80,
+body.theme-linear-dark .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+body.theme-linear-dark .payment-row {
+  background-color: #1e293b !important;
+  border-bottom: 1px solid #334155 !important;
+}
+
+body.theme-linear-dark .payment-row:hover {
+  background-color: #26334d !important;
+}
+
+body.theme-linear-dark table th {
+  background-color: #0f172a !important;
+  color: #94a3b8 !important;
+  border-bottom: 1px solid #334155 !important;
+}
+
+body.theme-linear-dark table tfoot tr {
+  background-color: #0f172a !important;
+  border-top: 1px solid #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark #topbar-outlet-badge {
+  background-color: #064e3b !important;
+  color: #6ee7b7 !important;
+  border-color: #059669 !important;
+}
+
+body.theme-linear-dark #selisih-kpi-card,
+body.theme-linear-dark #bap-adjusted-kpi-card {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+}
+
+/* Status Badges WCAG AA in Linear Dark */
+body.theme-linear-dark .badge-short,
+body.theme-linear-dark .bg-rose-100,
+body.theme-linear-dark .bg-rose-50 {
+  background-color: #450a0a !important;
+  color: #f87171 !important;
+  border: 1px solid #7f1d1d !important;
+}
+
+body.theme-linear-dark .badge-balance,
+body.theme-linear-dark .bg-emerald-100,
+body.theme-linear-dark .bg-emerald-50 {
+  background-color: #052e16 !important;
+  color: #4ade80 !important;
+  border: 1px solid #14532d !important;
+}
+
+body.theme-linear-dark .badge-over,
+body.theme-linear-dark .bg-amber-100,
+body.theme-linear-dark .bg-amber-50 {
+  background-color: #451a03 !important;
+  color: #fbbf24 !important;
+  border: 1px solid #78350f !important;
+}
+
+body.theme-linear-dark #theme-dropdown-btn {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark #theme-dropdown-btn #theme-current-label {
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark #theme-dropdown-menu {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.theme-linear-dark .theme-opt-item {
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark .theme-opt-item:hover,
+body.theme-linear-dark .theme-opt-item.active-theme-opt {
+  background-color: #2d3b55 !important;
+}
+
+body.theme-linear-dark .theme-opt-item .opt-title {
+  color: #f8fafc !important;
+}
+
+body.theme-linear-dark .theme-opt-item .opt-desc {
+  color: #94a3b8 !important;
+}
+
+body.theme-linear-dark .fixed.inset-0 .bg-white {
+  background-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+  color: #f8fafc !important;
+}
+
+/* -------------------------------------------------------------------------
+   4. SPLIT RECONCILIATION (Two-Column Desktop View)
+   ------------------------------------------------------------------------- */
+body.theme-split-reconcile,
+body.theme-split {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+body.theme-split-reconcile main,
+body.theme-split main {
+  max-width: 1580px !important;
+  padding-left: 1.25rem !important;
+  padding-right: 1.25rem !important;
+  padding-top: 1.25rem !important;
+  padding-bottom: 4rem !important;
+}
+
+body.theme-split-reconcile .bg-white,
+body.theme-split .bg-white {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+@media (min-width: 860px) {
+  body.theme-split-reconcile #split-layout-wrapper,
+  body.theme-split #split-layout-wrapper {
+    display: grid !important;
+    grid-template-columns: minmax(420px, 1fr) minmax(580px, 1.35fr) !important;
+    gap: 1.25rem !important;
+    align-items: start !important;
+    grid-template-areas:
+      "banner     banner"
+      "identitas  reconcile"
+      "posscan    reconcile"
+      "voucher    reconcile"
+      "bap        reconcile"
+      "spvauth    reconcile" !important;
+  }
+
+  body.theme-split-reconcile #sec-banner-info,
+  body.theme-split #sec-banner-info {
+    grid-area: banner !important;
+  }
+
+  body.theme-split-reconcile #sec-identitas,
+  body.theme-split #sec-identitas {
+    grid-area: identitas !important;
+  }
+
+  body.theme-split-reconcile #sec-pos-scan,
+  body.theme-split #sec-pos-scan {
+    grid-area: posscan !important;
+  }
+
+  body.theme-split-reconcile #sec-voucher,
+  body.theme-split #sec-voucher {
+    grid-area: voucher !important;
+  }
+
+  body.theme-split-reconcile #sec-bap,
+  body.theme-split #sec-bap {
+    grid-area: bap !important;
+  }
+
+  body.theme-split-reconcile #sec-spv-auth,
+  body.theme-split #sec-spv-auth {
+    grid-area: spvauth !important;
+  }
+
+  body.theme-split-reconcile #sec-reconciliation-table,
+  body.theme-split #sec-reconciliation-table {
+    grid-area: reconcile !important;
+    position: sticky !important;
+    top: 4.75rem !important;
+    max-height: calc(100vh - 5.5rem) !important;
+    overflow-y: auto !important;
+    z-index: 30;
+    border: 2px solid #2563eb !important;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1) !important;
+  }
+}

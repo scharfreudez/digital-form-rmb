@@ -1,0 +1,22 @@
+{
+  "name": "Closing Kasir & Rekonsiliasi - RMB F&B",
+  "short_name": "Closing Kasir",
+  "description": "Aplikasi Closing Kasir Harian, Rekonsiliasi 14 Payment & Berita Acara Peristiwa",
+  "start_url": "./kasir.html",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#10B981",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

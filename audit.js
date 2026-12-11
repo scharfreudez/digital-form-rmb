@@ -555,15 +555,30 @@ function submitAuditReport() {
     timestamp: new Date().toISOString()
   };
 
+  showToast('Menyinkronkan laporan audit ke Supabase Cloud...', 'info');
+
+  let cloudSynced = false;
+  if (typeof window.syncAuditReportToSupabase === 'function') {
+    try {
+      const syncRes = await window.syncAuditReportToSupabase(record);
+      cloudSynced = syncRes && syncRes.success;
+    } catch (e) {
+      console.warn("Supabase audit sync warning:", e);
+    }
+  }
+
+  record.cloudSynced = cloudSynced;
+
   const existing = JSON.parse(localStorage.getItem('submitted_audit_reports') || '[]');
   existing.unshift(record);
   localStorage.setItem('submitted_audit_reports', JSON.stringify(existing));
   localStorage.removeItem('draft_audit_report');
 
-  showToast('Laporan Audit Berhasil Disimpan ke Database HO!', 'success');
+  showToast(cloudSynced ? 'Laporan Audit Berhasil Disimpan ke Supabase Cloud!' : 'Laporan Audit Disimpan ke Database Lokal.', 'success');
   
   setTimeout(() => {
-    alert(`[SUKSES] Laporan Audit Lapangan ${record.id} (${record.bahanNama} - ${record.outletFullLabel}) berhasil disubmit.\n\nData telah disimpan dan siap disinkronkan ke Google Sheets HO.`);
+    const cloudNote = cloudSynced ? '\n☁️ Sinkronisasi Cloud: BERHASIL (Supabase Database & Storage)' : '';
+    alert(`[SUKSES] Laporan Audit Lapangan ${record.id} (${record.bahanNama} - ${record.outletFullLabel}) berhasil disubmit.${cloudNote}\n\nData telah disimpan dan siap diakses tim HO Accounting.`);
     window.location.reload();
   }, 600);
 }
